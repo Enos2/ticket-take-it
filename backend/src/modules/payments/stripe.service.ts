@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: backend/src/modules/payments/stripe.service.ts
-// PURPOSE: Starts Stripe card checkouts, settles payments, handles webhooks and reconciles stuck payments.
+// PURPOSE: Starts Stripe card checkouts, settles payments, refunds them, handles webhooks and reconciles stuck payments.
 // ==========================================
 import type Stripe from "stripe";
 import { prisma } from "../../config/database";
@@ -8,7 +8,7 @@ import { env } from "../../config/env";
 import { ApiError } from "../../utils/ApiError";
 import { toJsonObject } from "../../utils/json";
 import { logger } from "../../utils/logger";
-import { createCheckoutSession, retrieveCheckoutSession } from "./stripe.client";
+import { createCheckoutSession, createStripeRefund, retrieveCheckoutSession } from "./stripe.client";
 import { handleWebhook } from "./settlement.service";
 
 interface PayableOrder {
@@ -66,6 +66,20 @@ export async function startStripePayment(order: PayableOrder, email: string) {
   });
 
   return { checkoutUrl: session.url };
+}
+
+// Returns a Stripe payment to the buyer's card. The payment reference was saved when the payment was settled.
+export async function refundStripePayment(payment: { id: string; providerRef: string | null; metadata: unknown }, note?: string) {
+  const paymentIntentId = toJsonObject(payment.metadata).paymentIntentId;
+  if (typeof paymentIntentId !== "string") {
+    throw ApiError.badRequest("This Stripe payment has no payment reference, so it cannot be refunded automatically");
+  }
+
+  return await createStripeRefund({
+    paymentIntentId,
+    idempotencyKey: `tti-refund-${payment.id}`, // one refund per payment, however many times this runs
+    metadata: { paymentId: payment.id, ...(note ? { note: note.slice(0, 400) } : {}) },
+  });
 }
 
 export type StripeOutcome = "paid" | "failed" | "pending" | "unknown";
@@ -173,8 +187,19 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<void> {
     }
 
     case "charge.refunded": {
-      // A refund made in the Stripe dashboard does not cancel the tickets here.
-      logger.warn(`Stripe charge ${event.data.object.id} was refunded outside the app. The order is unchanged.`);
+      // Refunds the app makes itself also arrive here. Those payments are already marked REFUNDED,
+      // so only a refund made in the Stripe dashboard (which does not cancel the tickets here) needs a warning.
+      const intent = event.data.object.payment_intent;
+      const paymentIntentId = typeof intent === "string" ? intent : intent?.id;
+      const known = paymentIntentId
+        ? await prisma.payment.findFirst({
+            where: { provider: "STRIPE", metadata: { path: ["paymentIntentId"], equals: paymentIntentId } },
+            select: { status: true },
+          })
+        : null;
+      if (known?.status !== "REFUNDED") {
+        logger.warn(`Stripe charge ${event.data.object.id} was refunded outside the app. The order is unchanged.`);
+      }
       return;
     }
 

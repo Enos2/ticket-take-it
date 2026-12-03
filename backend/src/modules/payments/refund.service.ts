@@ -13,6 +13,7 @@ import { releaseStock } from "../orders/orders.service";
 import { notifyOrderRefunded } from "../notifications/notifications.service";
 import { postRefundEntries } from "../finance/ledger.service";
 import { refundPaystackPayment } from "./paystack.service";
+import { refundStripePayment } from "./stripe.service";
 
 const isFlagged = (value: unknown) => toJsonObject(value).needsRefund === true;
 
@@ -26,7 +27,7 @@ export interface RefundAttempt {
   detail: string | null;
 }
 
-// Tries to return one payment's money. Paystack is automatic. Everything else needs a human.
+// Tries to return one payment's money. Paystack and Stripe are automatic. Everything else needs a human.
 async function attemptProviderRefund(adminId: string, paymentId: string, note?: string): Promise<RefundAttempt> {
   const payment = await prisma.payment.findUnique({ where: { id: paymentId } });
   if (!payment) throw ApiError.notFound("Payment not found");
@@ -39,7 +40,7 @@ async function attemptProviderRefund(adminId: string, paymentId: string, note?: 
     currency: payment.currency,
   };
 
-  if (payment.provider !== "PAYSTACK") {
+  if (payment.provider !== "PAYSTACK" && payment.provider !== "STRIPE") {
     return {
       ...base,
       outcome: "manual_required",
@@ -51,7 +52,7 @@ async function attemptProviderRefund(adminId: string, paymentId: string, note?: 
   }
 
   try {
-    const refund = await refundPaystackPayment(payment, note);
+    const refund = payment.provider === "STRIPE" ? await refundStripePayment(payment, note) : await refundPaystackPayment(payment, note);
 
     await prisma.payment.updateMany({
       where: { id: payment.id, status: "SUCCEEDED" },
@@ -68,10 +69,10 @@ async function attemptProviderRefund(adminId: string, paymentId: string, note?: 
       },
     });
 
-    return { ...base, outcome: "refunded", detail: `Paystack refund ${refund.status}` };
+    return { ...base, outcome: "refunded", detail: `${payment.provider === "STRIPE" ? "Stripe" : "Paystack"} refund ${refund.status}` };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Refund failed";
-    logger.error({ err }, `Paystack refund failed for payment ${payment.id}`);
+    logger.error({ err }, `${payment.provider} refund failed for payment ${payment.id}`);
 
     // Stays in the needs-refund queue with the reason, ready to retry.
     await prisma.payment.updateMany({
@@ -83,7 +84,7 @@ async function attemptProviderRefund(adminId: string, paymentId: string, note?: 
   }
 }
 
-// Voids the order's tickets, returns stock, then returns the money (automatically for Paystack).
+// Voids the order's tickets, returns stock, then returns the money (automatically for Paystack and Stripe).
 export async function refundOrder(adminId: string, orderId: string, reason?: string) {
   const { order, toReturn } = await prisma.$transaction(async (tx) => {
     const found = await tx.order.findUnique({
@@ -155,14 +156,14 @@ export async function refundOrder(adminId: string, orderId: string, reason?: str
   };
 }
 
-// Tries again for a payment in the queue whose automatic refund failed. Paystack payments only.
+// Tries again for a payment in the queue whose automatic refund failed. Paystack and Stripe payments only.
 export async function retryPaymentRefund(adminId: string, paymentId: string) {
   const payment = await prisma.payment.findUnique({ where: { id: paymentId } });
   if (!payment || payment.status !== "SUCCEEDED" || !isFlagged(payment.metadata)) {
     throw ApiError.notFound("No pending refund found for this payment");
   }
-  if (payment.provider !== "PAYSTACK") {
-    throw ApiError.badRequest("Only Paystack payments can be refunded automatically. Return the money by hand, then use resolve-refund.");
+  if (payment.provider !== "PAYSTACK" && payment.provider !== "STRIPE") {
+    throw ApiError.badRequest("Only Paystack and Stripe payments can be refunded automatically. Return the money by hand, then use resolve-refund.");
   }
 
   return await attemptProviderRefund(adminId, paymentId);

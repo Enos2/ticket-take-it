@@ -133,6 +133,13 @@ enum OfflineScanOutcome {
   WRONG_GATE
 }
 
+enum RefundRequestStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  CANCELLED
+}
+
 enum EmailTokenType {
   VERIFY_EMAIL
   RESET_PASSWORD
@@ -165,6 +172,7 @@ model User {
   transfersReceived TicketTransfer[] @relation("TransfersReceived")
   resaleListings    ResaleListing[]  @relation("ResaleSeller")
   resalePurchases   ResaleListing[]  @relation("ResaleBuyer")
+  refundRequests    RefundRequest[]
 
   @@index([email])
 }
@@ -248,6 +256,8 @@ model Event {
   seatSections SeatSection[]
   resaleListings ResaleListing[]
   offlineScans OfflineScan[]
+  selfRefundHours Int? // buyers may refund themselves until this many hours before the start. Empty means they must ask the organiser
+  refundRequests RefundRequest[]
 
   @@index([sellerId])
   @@index([status, startsAt])
@@ -305,6 +315,7 @@ model Order {
   ledgerEntries        LedgerEntry[]
   tickets              Ticket[]
   seats                OrderSeat[] // the seats the buyer picked, kept even after the order is cancelled
+  refundRequests       RefundRequest[]
 
   @@index([userId])
   @@index([status])
@@ -599,6 +610,28 @@ model StaffMember {
   @@unique([sellerId, email])
   @@index([userId])
   @@index([email])
+}
+
+// A buyer asking the organiser for a refund. Only one can be PENDING per order (enforced by a partial index in the migration).
+model RefundRequest {
+  id           String              @id @default(cuid())
+  orderId      String
+  order        Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId      String
+  event        Event               @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  reason       String
+  status       RefundRequestStatus @default(PENDING)
+  decidedById  String?
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@index([eventId, status])
+  @@index([userId])
+  @@index([orderId])
 }
 
 // A ticket scanned by a phone with no internet, uploaded once it was back online. Kept so a retried upload is never

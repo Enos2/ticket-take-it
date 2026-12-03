@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: backend/src/modules/payments/stripe.client.ts
-// PURPOSE: The only file that talks to Stripe: creates hosted card checkouts, reads their result and checks webhook signatures.
+// PURPOSE: The only file that talks to Stripe: creates hosted card checkouts, reads their result, refunds payments and checks webhook signatures.
 // ==========================================
 import Stripe from "stripe";
 import { env } from "../../config/env";
@@ -13,6 +13,11 @@ function stripe(): Stripe {
   if (!env.stripe) throw ApiError.badRequest("Card payments are not available right now");
   client ??= new Stripe(env.stripe.secretKey, { maxNetworkRetries: 2, timeout: 20_000, appInfo: { name: "Ticket Take It" } });
   return client;
+}
+
+// Automated tests swap in a fake Stripe connection. The app itself never calls this.
+export function useFakeStripeForTests(fake: unknown): void {
+  client = fake as Stripe;
 }
 
 // ---------------------------------------------------------------- amounts
@@ -117,6 +122,36 @@ export async function retrieveCheckoutSession(sessionId: string): Promise<Checko
     currency,
     paymentIntentId: typeof session.payment_intent === "string" ? session.payment_intent : (session.payment_intent?.id ?? null),
   };
+}
+
+// ---------------------------------------------------------------- refunds
+
+export interface StripeRefundResult {
+  id: string;
+  status: string; // "succeeded" or "pending" (the bank is still processing it)
+}
+
+// Returns the whole payment to the card. The idempotency key makes a retry safe: Stripe never refunds the same payment twice.
+export async function createStripeRefund(input: { paymentIntentId: string; idempotencyKey: string; metadata?: Record<string, string> }): Promise<StripeRefundResult> {
+  try {
+    const refund = await stripe().refunds.create(
+      { payment_intent: input.paymentIntentId, reason: "requested_by_customer", metadata: input.metadata },
+      { idempotencyKey: input.idempotencyKey }
+    );
+
+    if (refund.status === "failed" || refund.status === "canceled") {
+      throw ApiError.badRequest(`Stripe could not refund this payment (${refund.failure_reason ?? refund.status})`);
+    }
+    return { id: refund.id, status: refund.status ?? "pending" };
+  } catch (err) {
+    // Refunded already (for example from the Stripe dashboard): the money is back, so this counts as done.
+    if (err instanceof Stripe.errors.StripeInvalidRequestError && err.code === "charge_already_refunded") {
+      return { id: "already_refunded", status: "succeeded" };
+    }
+    if (err instanceof ApiError) throw err;
+    logger.warn({ err }, "Stripe refused the refund");
+    throw ApiError.badRequest(err instanceof Error ? err.message : "Stripe could not refund this payment");
+  }
 }
 
 // ---------------------------------------------------------------- webhooks

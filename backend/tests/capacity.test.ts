@@ -21,7 +21,7 @@ async function setup(opts: { quantity?: number; maxCapacity?: number | null } = 
 }
 
 const reserve = (
-  seller: { user: { id: string; email: string; role: "SELLER" } },
+  seller: { user: { id: string; email: string; role: "USER" | "SELLER" | "ADMIN" } },
   eventId: string,
   ticketId: string,
   hostReserved: number
@@ -32,7 +32,7 @@ const reserve = (
     .send({ hostReserved });
 
 const giveOut = (
-  seller: { user: { id: string; email: string; role: "SELLER" } },
+  seller: { user: { id: string; email: string; role: "USER" | "SELLER" | "ADMIN" } },
   eventId: string,
   body: { ticketTypeId: string; quantity: number; recipientEmail: string; note?: string }
 ) => api().post(`/api/v1/events/${eventId}/comps`).set(authHeader(seller.user)).send(body);

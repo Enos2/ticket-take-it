@@ -13,6 +13,7 @@ import ordersRoutes from "../modules/orders/orders.routes";
 import ticketPdfRoutes from "../modules/orders/ticketPdf.routes";
 import transfersRoutes from "../modules/transfers/transfers.routes";
 import resaleRoutes from "../modules/resale/resale.routes";
+import refundRoutes from "../modules/refunds/refunds.routes";
 import paymentsRoutes from "../modules/payments/payments.routes";
 import checkinRoutes from "../modules/checkin/checkin.routes";
 import doorRoutes from "../modules/door/door.routes";
@@ -34,6 +35,7 @@ router.use("/orders", ordersRoutes);
 router.use("/tickets", ticketPdfRoutes);
 router.use("/transfers", transfersRoutes);
 router.use("/resale", resaleRoutes);
+router.use("/refunds", refundRoutes);
 router.use("/payments", paymentsRoutes);
 router.use("/checkin", checkinRoutes);
 router.use("/door", offlineRoutes); // offline pack and sync
