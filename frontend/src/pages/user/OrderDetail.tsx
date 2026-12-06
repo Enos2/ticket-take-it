@@ -1,12 +1,13 @@
 // ==========================================
 // FILE: frontend/src/pages/user/OrderDetail.tsx
-// PURPOSE: One order: what was bought, its status and, once paid, the tickets with QR codes, seats and PDF downloads.
+// PURPOSE: One order: what was bought, its status and, once paid, the tickets with QR codes, seats and PDF downloads, and a way to ask for a refund.
 // ==========================================
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Receipt } from "lucide-react";
 import DownloadTicketButton from "../../components/DownloadTicketButton";
 import OrderStatusBadge from "../../components/OrderStatusBadge";
+import RefundPanel from "../../components/RefundPanel";
 import TicketCard from "../../components/TicketCard";
 import Alert from "../../components/ui/Alert";
 import Card from "../../components/ui/Card";
@@ -121,6 +122,9 @@ export default function OrderDetail() {
           </Link>
         ) : null}
       </Card>
+
+      {/* cancel and refund, or ask the organiser. Only for paid orders that were bought from the organiser */}
+      <RefundPanel orderId={order.id} enabled={order.status === "PAID" && !resale} total={formatMoney(order.totalCents, order.currency)} />
 
       {resale && order.status === "PAID" ? (
         <div className="mt-6">

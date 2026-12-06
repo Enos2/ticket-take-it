@@ -37,15 +37,22 @@ export default function Refunds() {
 
       <Section title="4. If you simply change your mind">
         <P>
-          Tickets are not refundable if you change your mind, unless the organiser agrees or the law says otherwise. If you have a good
-          reason, write to us with your order reference and we will ask the organiser.
+          Tickets are not refundable if you change your mind, unless the organiser agrees or the law says otherwise.
         </P>
+        <Bullets
+          items={[
+            "Some organisers let buyers cancel and get an automatic refund until a set time before the event. If yours does, you will see a Cancel and refund button on your order page.",
+            "Otherwise you can ask the organiser from your order page. Press Request a refund and tell them why. They decide, and we email you their answer.",
+            "A refund cancels every ticket in the order, so it is not possible once a ticket has been used or given to someone else.",
+          ]}
+        />
+        <P>You can also write to us with your order reference and we will ask the organiser for you.</P>
       </Section>
 
       <Section title="5. How refunds are paid, and how long they take">
         <Bullets
           items={[
-            "Card and Paystack payments go back to the payment method you used.",
+            "Card payments, through Paystack or Stripe, go back to the card or account you used, automatically.",
             "M-Pesa payments are sent back to the phone number that paid. Our team does this by hand, so it can take a little longer.",
             "Timing depends on your bank or mobile provider. It is usually within a few working days, and sometimes up to 10 working days.",
           ]}
@@ -54,8 +61,8 @@ export default function Refunds() {
 
       <Section title="6. How to ask">
         <P>
-          Email <ContactLink /> with your order reference (it starts with ORD- and is on your order page and receipt) and tell us what
-          happened.
+          Open the order in My account and use the refund buttons there, or email <ContactLink /> with your order reference (it starts
+          with ORD- and is on your order page and receipt) and tell us what happened.
         </P>
       </Section>
     </LegalPage>
