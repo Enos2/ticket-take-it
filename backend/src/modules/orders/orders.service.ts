@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: backend/src/modules/orders/orders.service.ts
-// PURPOSE: Core purchase logic. Enforces Early-Bird/Group rules, event capacity, held-back tickets and seat holds, and prevents overselling.
+// PURPOSE: Core purchase logic. Enforces Early-Bird/Group rules, event capacity, held-back tickets, seat holds and promo codes, and prevents overselling.
 // ==========================================
 import { randomBytes } from "crypto";
 import { Prisma, Role } from "@prisma/client";
@@ -17,6 +17,8 @@ import {
   syncSoldOutSafely,
 } from "../events/capacity.service";
 import { holdSeats, releaseOrderSeats } from "../seating/seatHolds";
+import { redeemPromo, releasePromoUse } from "../promos/promo.service";
+import { completeWaitlistSafely } from "../waitlist/waitlist.service";
 import { CreateOrderInput } from "./orders.schema";
 import { issueTicketsForOrder } from "./fulfillment.service";
 
@@ -63,6 +65,7 @@ async function createOrderInternal(userId: string, input: CreateOrderInput) {
     let totalCents = 0;
     let currency: string | null = null;
     const orderItemsData: OrderItemData[] = [];
+    const eventOfType = new Map<string, string>(); // which event each ticket type belongs to, for promo codes
     const now = new Date();
 
     // 1. Merge duplicate lines so the same ticket can't be split to dodge group limits.
@@ -178,6 +181,7 @@ async function createOrderInternal(userId: string, input: CreateOrderInput) {
 
       const subtotalCents = ticket.priceCents * item.quantity;
       totalCents += subtotalCents;
+      eventOfType.set(ticket.id, ticket.eventId);
 
       orderItemsData.push({
         ticketTypeId: ticket.id,
@@ -185,6 +189,32 @@ async function createOrderInternal(userId: string, input: CreateOrderInput) {
         unitPriceCents: ticket.priceCents,
         subtotalCents,
       });
+    }
+
+    // A promo code takes money off the tickets of its event. The discount is taken out of the line subtotals too,
+    // so the seller's ledger and sales numbers always match what the buyer really paid. unitPriceCents stays the list price.
+    let promoCodeId: string | null = null;
+    let discountCents = 0;
+    if (input.promoCode) {
+      const redeemed = await redeemPromo(
+        tx,
+        userId,
+        input.promoCode,
+        orderItemsData.map((d) => ({
+          ticketTypeId: d.ticketTypeId,
+          eventId: eventOfType.get(d.ticketTypeId)!,
+          subtotalCents: d.subtotalCents,
+        })),
+        currency ?? "KES",
+        now
+      );
+      promoCodeId = redeemed.promoCodeId;
+      discountCents = redeemed.discountCents;
+      totalCents -= discountCents;
+      for (const d of orderItemsData) {
+        const off = redeemed.byType.get(d.ticketTypeId) ?? 0;
+        d.subtotalCents -= off;
+      }
     }
 
     // Free orders skip payment: they are paid immediately and tickets are issued now.
@@ -196,6 +226,8 @@ async function createOrderInternal(userId: string, input: CreateOrderInput) {
         userId,
         status: isFree ? "PAID" : "PENDING",
         totalCents,
+        promoCodeId,
+        discountCents,
         currency: currency ?? "KES",
         paidAt: isFree ? now : null,
         reservationExpiresAt: isFree ? null : new Date(now.getTime() + ORDER_HOLD_MINUTES * 60 * 1000),
@@ -226,6 +258,13 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
   // After the purchase is committed, mark the event SOLD_OUT if that was the last stock.
   // Done here (not inside the transaction) so it also sees purchases that finished at the same moment.
   await syncSoldOutSafely(order.items.map((i) => i.ticketTypeId));
+
+  // Someone who bought is no longer waiting for tickets to that event.
+  const boughtEvents = await prisma.ticketType.findMany({
+    where: { id: { in: order.items.map((i) => i.ticketTypeId) } },
+    select: { eventId: true },
+  });
+  await completeWaitlistSafely(userId, [...new Set(boughtEvents.map((t) => t.eventId))]);
 
   // Free orders are paid instantly, so their confirmation goes out now. Paid orders email from the payment flow.
   if (order.status === "PAID") background(notifyOrderPaid(order.id), "order confirmation email");
@@ -305,6 +344,7 @@ export async function cancelOrder(userId: string, orderId: string) {
 
     await releaseStock(tx, order.items);
     await releaseOrderSeats(tx, orderId);
+    await releasePromoUse(tx, orderId);
 
     return await tx.order.findUniqueOrThrow({ where: { id: orderId }, include: orderInclude });
   });
@@ -345,6 +385,7 @@ export async function releaseExpiredOrders(): Promise<number> {
 
       await releaseStock(tx, order.items);
       await releaseOrderSeats(tx, id);
+      await releasePromoUse(tx, id);
       released++;
     });
   }

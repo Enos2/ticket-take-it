@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: backend/src/modules/orders/orders.schema.ts
-// PURPOSE: Defines what the user sends when purchasing tickets.
+// PURPOSE: Defines what the user sends when purchasing tickets, including an optional promo code.
 // ==========================================
 import { z } from "zod";
 
@@ -17,6 +17,7 @@ export const createOrderSchema = z
       .max(10, "An order can contain at most 10 ticket lines")
       .default([]),
     seatIds: z.array(z.string().min(1).max(64)).max(20, "You can pick at most 20 seats in one order").default([]),
+    promoCode: z.string().trim().toUpperCase().min(1).max(32).optional(), // an organiser's discount code
   })
   .refine((d) => d.items.length + d.seatIds.length > 0, {
     message: "Order must contain at least one ticket",

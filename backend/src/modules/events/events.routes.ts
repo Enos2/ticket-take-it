@@ -15,6 +15,8 @@ import { duplicateEvent } from "./duplicate.service";
 import ticketRoutes from "../tickets/tickets.routes";
 import compsRoutes from "./comps.routes";
 import seatingRoutes from "../seating/seating.routes";
+import promoRoutes from "../promos/promo.routes";
+import waitlistRoutes from "../waitlist/waitlist.routes";
 
 const router = Router();
 
@@ -40,6 +42,12 @@ router.use("/:eventId/comps", compsRoutes);
 
 // Nested route: /events/:eventId/seating (public seat map, seller seat layout and kept seats)
 router.use("/:eventId/seating", seatingRoutes);
+
+// Nested route: /events/:eventId/promos (seller manages promo codes, buyers check one at checkout)
+router.use("/:eventId/promos", promoRoutes);
+
+// Nested route: /events/:eventId/waitlist (join a sold-out event's waitlist, see my place, organiser view)
+router.use("/:eventId/waitlist", waitlistRoutes);
 
 router.get("/:slug/similar", discovery.similar);
 router.get("/:slug", discovery.detail);

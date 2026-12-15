@@ -15,6 +15,7 @@ import { reconcileSoldOut } from "./modules/events/capacity.service";
 import { expireTransfers } from "./modules/transfers/transfers.service";
 import { processEmailOutbox } from "./modules/system/outbox.service";
 import { sendEventReminders } from "./modules/engagement/reminders.service";
+import { notifyWaitlists } from "./modules/waitlist/waitlist.service";
 import { jobFinished, jobStarted, registerJob } from "./modules/system/jobs";
 
 initMonitoring();
@@ -63,6 +64,7 @@ const timers = [
   startJob("processEmailOutbox", 60_000, processEmailOutbox),
   startJob("expireTransfers", 10 * 60_000, expireTransfers),
   startJob("sendEventReminders", 5 * 60_000, sendEventReminders),
+  startJob("notifyWaitlists", 60_000, notifyWaitlists),
   startJob("cleanupExpiredTokens", 60 * 60_000, cleanupExpiredRefreshTokens),
 ];
 

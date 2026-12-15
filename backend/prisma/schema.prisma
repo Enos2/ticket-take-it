@@ -140,6 +140,16 @@ enum RefundRequestStatus {
   CANCELLED
 }
 
+// WAITING: in line. NOTIFIED: told tickets are back, with a limited time to buy.
+// PURCHASED: bought tickets. CANCELLED: left by choice. EXPIRED: did not buy in time, or the event ended.
+enum WaitlistStatus {
+  WAITING
+  NOTIFIED
+  PURCHASED
+  CANCELLED
+  EXPIRED
+}
+
 enum EmailTokenType {
   VERIFY_EMAIL
   RESET_PASSWORD
@@ -147,6 +157,7 @@ enum EmailTokenType {
 
 model User {
   staffRoles StaffMember[]
+  waitlist   WaitlistEntry[]
   id            String         @id @default(cuid())
   email         String         @unique
   passwordHash  String
@@ -258,6 +269,8 @@ model Event {
   offlineScans OfflineScan[]
   selfRefundHours Int? // buyers may refund themselves until this many hours before the start. Empty means they must ask the organiser
   refundRequests RefundRequest[]
+  promoCodes   PromoCode[]
+  waitlist     WaitlistEntry[]
 
   @@index([sellerId])
   @@index([status, startsAt])
@@ -316,10 +329,14 @@ model Order {
   tickets              Ticket[]
   seats                OrderSeat[] // the seats the buyer picked, kept even after the order is cancelled
   refundRequests       RefundRequest[]
+  promoCodeId          String? // the promo code used on this order
+  promoCode            PromoCode?  @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
+  discountCents        Int         @default(0) // how much the promo code took off. Already taken out of totalCents and the line subtotals
 
   @@index([userId])
   @@index([status])
   @@index([status, reservationExpiresAt])
+  @@index([promoCodeId, userId])
 }
 
 model OrderItem {
@@ -665,6 +682,48 @@ model Gate {
   tickets      Ticket[]
 
   @@unique([eventId, name])
+}
+
+
+// A discount code an organiser creates for one event.
+// `usedCount` counts orders that hold the code: it is claimed with one conditional UPDATE and given back when an unpaid order is cancelled or expires.
+model PromoCode {
+  id             String    @id @default(cuid())
+  eventId        String
+  event          Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  code           String // always upper case
+  percentOff     Int? // 1 to 100. Set this OR amountOffCents
+  amountOffCents Int? // a fixed amount off the tickets of this event
+  maxUses        Int? // empty means no limit
+  usedCount      Int       @default(0)
+  perUserLimit   Int?      @default(1) // how many times one buyer can use it. Empty means any number
+  startsAt       DateTime?
+  endsAt         DateTime?
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  orders         Order[]
+
+  @@unique([eventId, code])
+  @@index([eventId])
+}
+
+// A person waiting for tickets to a sold-out event. The notice is a courtesy, not a hold: stock is still first come, first served.
+model WaitlistEntry {
+  id         String         @id @default(cuid())
+  eventId    String
+  event      Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quantity   Int            @default(1) // how many tickets they want
+  status     WaitlistStatus @default(WAITING)
+  notifiedAt DateTime?
+  expiresAt  DateTime? // when the notice runs out and the next person in line is told
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@index([eventId, status, createdAt])
+  @@index([userId, status])
 }
 // ==========================================
 // END OF FILE: backend/prisma/schema.prisma

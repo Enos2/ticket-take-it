@@ -54,6 +54,7 @@ export async function getReceipt(userId: string, role: Role, orderId: string) {
     status: order.status,
     currency: order.currency,
     totalCents: order.totalCents,
+    discountCents: order.discountCents,
     createdAt: order.createdAt,
     paidAt: order.paidAt,
     refundedAt: order.refundedAt,
