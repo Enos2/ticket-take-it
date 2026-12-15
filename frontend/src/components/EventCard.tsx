@@ -3,7 +3,7 @@
 // PURPOSE: One event in the events grid, with a heart to save it.
 // ==========================================
 import { Link } from "react-router-dom";
-import { CalendarDays, MapPin } from "lucide-react";
+import { CalendarDays, MapPin, Star } from "lucide-react";
 import { CATEGORY_LABEL } from "../lib/categories";
 import { eventPricing } from "../lib/events";
 import { formatDateTime } from "../lib/format";
@@ -53,6 +53,15 @@ export default function EventCard({ event }: { event: EventSummary }) {
                 {event.venue}, {event.city}
               </span>
             </li>
+            {event.sellerRating ? (
+              <li className="flex items-start gap-2">
+                <Star className="mt-0.5 size-4 shrink-0 fill-gold text-gold" aria-hidden="true" />
+                <span>
+                  <span className="sr-only">Organiser rating: </span>
+                  {event.sellerRating.average.toFixed(1)} organiser rating ({event.sellerRating.count})
+                </span>
+              </li>
+            ) : null}
           </ul>
         </div>
       </Link>

@@ -1,35 +1,19 @@
 // ==========================================
-// FILE: backend/src/modules/events/events.service.ts
-// PURPOSE: Business logic for creating, managing and fetching events.
+// FILE: backend/src/modules/events/discovery.service.ts
+// PURPOSE: Searching and filtering the public list of events, and finding related, trending and recently viewed ones.
 // ==========================================
-import { randomBytes } from "crypto";
-import { Prisma, Role } from "@prisma/client";
+import { EventStatus, Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { ApiError } from "../../utils/ApiError";
-import { background } from "../../utils/background";
-import { notifyEventCancelled } from "../notifications/notifications.service";
-import { notifyFollowersOfNewEvent } from "../engagement/reminders.service";
-import { releaseStock } from "../orders/orders.service";
-import { getManagedEvent } from "./event.access";
-import { committedCapacity, lockEvent, syncSoldOut } from "./capacity.service";
-import { CreateEventInput, UpdateEventInput, ListEventsQuery } from "./events.schema";
+import { withSellerRatings } from "../reviews/reviews.service";
+import { SearchEventsQuery } from "./discovery.schema";
 
-// URL-friendly slug with a random suffix to avoid collisions.
-export function generateSlug(title: string): string {
-  const base =
-    title
-      .toLowerCase()
-      .normalize("NFKD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 60)
-      .replace(/-+$/g, "") || "event";
+const NAIROBI_OFFSET = "+03:00"; // Nairobi has no daylight saving
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_SEARCH_WORDS = 5;
 
-  return `${base}-${randomBytes(3).toString("hex")}`;
-}
-
-const MAX_SLUG_ATTEMPTS = 3;
+// Events people can still see and open. Sold-out events stay visible so buyers know they existed (and can join a waitlist later).
+const VISIBLE: EventStatus[] = ["PUBLISHED", "SOLD_OUT"];
 
 // Only tickets that are on sale, cheapest first.
 const activeTickets = {
@@ -37,235 +21,185 @@ const activeTickets = {
   orderBy: { priceCents: "asc" },
 } satisfies Prisma.Event$ticketTypesArgs;
 
-export async function createEvent(userId: string, input: CreateEventInput) {
-  const seller = await prisma.sellerProfile.findUnique({ where: { userId } });
-  if (!seller) throw ApiError.forbidden("You must be a seller to create events");
-  if (seller.status !== "APPROVED") {
-    throw ApiError.forbidden("Your seller account has not been approved yet");
-  }
+const liveNow = () => ({ status: { in: VISIBLE }, endsAt: { gte: new Date() } });
 
-  for (let attempt = 1; attempt <= MAX_SLUG_ATTEMPTS; attempt++) {
-    try {
-      return await prisma.event.create({
-        data: {
-          sellerId: seller.id,
-          title: input.title,
-          slug: generateSlug(input.title),
-          description: input.description,
-          venue: input.venue,
-          city: input.city,
-          country: input.country, category: input.category,
-          startsAt: new Date(input.startsAt),
-          endsAt: new Date(input.endsAt),
-          bannerUrl: input.bannerUrl,
-          maxCapacity: input.maxCapacity,
-          status: "DRAFT", // sellers add tickets, submit for review, and an admin approves
-        },
+function orderFor(sort: SearchEventsQuery["sort"]): Prisma.EventOrderByWithRelationInput[] {
+  switch (sort) {
+    case "newest":
+      return [{ createdAt: "desc" }, { id: "asc" }];
+    case "popular":
+      return [{ tickets: { _count: "desc" } }, { startsAt: "asc" }, { id: "asc" }];
+    default:
+      return [{ startsAt: "asc" }, { id: "asc" }];
+  }
+}
+
+export async function searchEvents(query: SearchEventsQuery) {
+  const { page, limit } = query;
+  const and: Prisma.EventWhereInput[] = [];
+
+  // Every word has to match somewhere: title, description, venue, city or the organizer's name.
+  if (query.q) {
+    for (const word of query.q.split(/\s+/).filter(Boolean).slice(0, MAX_SEARCH_WORDS)) {
+      and.push({
+        OR: [
+          { title: { contains: word, mode: "insensitive" } },
+          { description: { contains: word, mode: "insensitive" } },
+          { venue: { contains: word, mode: "insensitive" } },
+          { city: { contains: word, mode: "insensitive" } },
+          { seller: { businessName: { contains: word, mode: "insensitive" } } },
+        ],
       });
-    } catch (err) {
-      const isSlugCollision =
-        err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
-      if (!isSlugCollision || attempt === MAX_SLUG_ATTEMPTS) throw err;
     }
   }
 
-  // Unreachable, keeps TypeScript satisfied.
-  throw ApiError.badRequest("Could not create event");
-}
+  if (query.city) and.push({ city: { equals: query.city, mode: "insensitive" } });
+  if (query.country) and.push({ country: { equals: query.country, mode: "insensitive" } });
+  if (query.category) and.push({ category: query.category });
+  if (query.sellerId) and.push({ sellerId: query.sellerId });
 
-export async function getAllEvents({ page, limit }: ListEventsQuery) {
-  const where: Prisma.EventWhereInput = {
-    status: { in: ["PUBLISHED", "SOLD_OUT"] }, // sold-out events stay visible, marked as sold out
-    endsAt: { gte: new Date() }, // hide events that have already ended
-  };
+  if (query.from || query.to) {
+    and.push({
+      startsAt: {
+        ...(query.from && { gte: new Date(`${query.from}T00:00:00.000${NAIROBI_OFFSET}`) }),
+        ...(query.to && { lte: new Date(`${query.to}T23:59:59.999${NAIROBI_OFFSET}`) }),
+      },
+    });
+  }
+
+  if (query.free === "true") {
+    and.push({ ticketTypes: { some: { isActive: true, priceCents: 0 } } });
+  }
+  if (query.maxPriceCents !== undefined) {
+    and.push({ ticketTypes: { some: { isActive: true, priceCents: { lte: query.maxPriceCents } } } });
+  }
+
+  const where: Prisma.EventWhereInput = { ...liveNow(), AND: and };
 
   const [items, total] = await prisma.$transaction([
     prisma.event.findMany({
       where,
-      include: { ticketTypes: activeTickets }, // so users can see prices
-      orderBy: { startsAt: "asc" },
+      include: { ticketTypes: activeTickets },
+      orderBy: orderFor(query.sort),
       take: limit,
       skip: (page - 1) * limit,
     }),
     prisma.event.count({ where }),
   ]);
 
-  return { items, total, page, limit };
+  return { items: await withSellerRatings(items), total, page, limit };
 }
 
-export async function getEventBySlug(slug: string) {
-  const event = await prisma.event.findFirst({
-    where: { slug, status: { in: ["PUBLISHED", "SOLD_OUT"] } },
-    include: { ticketTypes: activeTickets },
-  });
-  if (!event) throw ApiError.notFound("Event not found");
-  return event;
+interface Counted {
+  name: string;
+  count: number;
 }
 
-export async function updateEvent(userId: string, role: Role, eventId: string, input: UpdateEventInput) {
-  const event = await getManagedEvent(userId, role, eventId);
-  if (event.status === "CANCELLED" || event.status === "COMPLETED") {
-    throw ApiError.badRequest("This event can no longer be edited");
+// "Nairobi" and "nairobi" are one place. The most common spelling is the one shown.
+function mergeNames(rows: Counted[]): Counted[] {
+  const byKey = new Map<string, Counted>();
+  for (const row of [...rows].sort((a, b) => b.count - a.count)) {
+    const key = row.name.trim().toLowerCase();
+    const existing = byKey.get(key);
+    if (existing) existing.count += row.count;
+    else byKey.set(key, { name: row.name.trim(), count: row.count });
   }
-  if (event.status === "PENDING_REVIEW") {
-    // Otherwise a seller could change an event after it was submitted for review.
-    throw ApiError.badRequest("This event is waiting for review. Withdraw it from review to edit it.");
-  }
-
-  const now = new Date();
-  const startsAt = input.startsAt ? new Date(input.startsAt) : event.startsAt;
-  const endsAt = input.endsAt ? new Date(input.endsAt) : event.endsAt;
-
-  if (input.startsAt && startsAt <= now) throw ApiError.badRequest("startsAt must be in the future");
-  if (endsAt <= startsAt) throw ApiError.badRequest("endsAt must be after startsAt");
-
-  if (input.endsAt) {
-    const tooLate = await prisma.ticketType.count({
-      where: { eventId, tier: "EARLY_BIRD", endsAt: { gt: endsAt } },
-    });
-    if (tooLate > 0) {
-      throw ApiError.badRequest("An early bird window ends after the new event end time. Edit those ticket types first.");
-    }
-  }
-
-  // The slug stays the same so existing links keep working.
-  const data = {
-    title: input.title,
-    description: input.description,
-    venue: input.venue,
-    city: input.city,
-    country: input.country, category: input.category,
-    startsAt: input.startsAt ? startsAt : undefined,
-    endsAt: input.endsAt ? endsAt : undefined,
-    bannerUrl: input.bannerUrl, // null clears it
-    maxCapacity: input.maxCapacity, // null removes the limit
-  };
-
-  if (input.maxCapacity === undefined) {
-    return await prisma.event.update({ where: { id: eventId }, data });
-  }
-
-  // Changing the capacity: lock the event, make sure it still fits what is already taken, then re-check sold out.
-  return await prisma.$transaction(async (tx) => {
-    await lockEvent(tx, eventId);
-
-    if (input.maxCapacity !== null && input.maxCapacity !== undefined) {
-      const committed = await committedCapacity(tx, eventId);
-      if (input.maxCapacity < committed) {
-        throw ApiError.badRequest(
-          `Capacity cannot go below the ${committed} tickets already sold, held for buyers or reserved for guests`
-        );
-      }
-    }
-
-    await tx.event.update({ where: { id: eventId }, data });
-    await syncSoldOut(tx, [eventId]);
-    return await tx.event.findUniqueOrThrow({ where: { id: eventId } });
-  });
+  return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-// Admin-only direct publish of a draft. Sellers go through moderation.submitEvent instead.
-export async function publishEvent(userId: string, role: Role, eventId: string) {
-  const event = await getManagedEvent(userId, role, eventId);
-  if (event.status === "PUBLISHED") return event;
-  if (event.status !== "DRAFT") throw ApiError.badRequest(`Cannot publish an event that is ${event.status.toLowerCase()}`);
-  if (event.endsAt < new Date()) throw ApiError.badRequest("This event has already ended");
+// The cities, countries and categories that have live events, for the filter menus.
+export async function getFilterOptions() {
+  const where: Prisma.EventWhereInput = liveNow();
 
-  const activeTypes = await prisma.ticketType.count({ where: { eventId, isActive: true } });
-  if (activeTypes === 0) throw ApiError.badRequest("Add at least one active ticket type before publishing");
-
-  const now = new Date();
-  const flipped = await prisma.event.updateMany({
-    where: { id: eventId, status: "DRAFT" },
-    data: { status: "PUBLISHED", submittedAt: now, reviewedAt: now, reviewedById: userId, reviewNote: null },
-  });
-  if (flipped.count === 0) throw ApiError.conflict("The event changed while publishing. Please refresh.");
-  background(notifyFollowersOfNewEvent(eventId), "followers: new event emails");
-
-  return await prisma.event.findUniqueOrThrow({ where: { id: eventId } });
-}
-
-// Takes a live event with no sales back to a draft. It needs approval again before it goes live.
-export async function unpublishEvent(userId: string, role: Role, eventId: string) {
-  const event = await getManagedEvent(userId, role, eventId);
-  if (event.status === "DRAFT") return event;
-  if (event.status !== "PUBLISHED") throw ApiError.badRequest(`Cannot unpublish an event that is ${event.status.toLowerCase()}`);
-
-  const issued = await prisma.ticket.count({ where: { eventId, status: { not: "VOID" } } });
-  if (issued > 0) throw ApiError.conflict("This event already has ticket sales. Cancel it instead of unpublishing.");
-
-  const flipped = await prisma.event.updateMany({
-    where: { id: eventId, status: "PUBLISHED" },
-    data: { status: "DRAFT", submittedAt: null },
-  });
-  if (flipped.count === 0) throw ApiError.conflict("The event changed while unpublishing. Please refresh.");
-
-  return await prisma.event.findUniqueOrThrow({ where: { id: eventId } });
-}
-
-// Cancels the event, stops sales, voids issued tickets, releases unpaid orders and emails buyers.
-// Paid orders stay PAID until an admin refunds them (POST /admin/events/:id/refund-orders).
-export async function cancelEvent(userId: string, role: Role, eventId: string) {
-  const event = await getManagedEvent(userId, role, eventId);
-  if (event.status === "COMPLETED") throw ApiError.badRequest("A completed event cannot be cancelled");
-
-  const newlyCancelled = event.status !== "CANCELLED";
-
-  if (newlyCancelled) {
-    await prisma.$transaction(async (tx) => {
-      const flipped = await tx.event.updateMany({
-        where: {
-          id: eventId,
-          status: { in: ["DRAFT", "PENDING_REVIEW", "REJECTED", "PUBLISHED", "SOLD_OUT", "TAKEN_DOWN"] },
-        },
-        data: { status: "CANCELLED" },
-      });
-      if (flipped.count === 0) throw ApiError.conflict("The event changed while cancelling. Please refresh.");
-
-      await tx.ticketType.updateMany({ where: { eventId }, data: { isActive: false } });
-      await tx.ticket.updateMany({ where: { eventId, status: "VALID" }, data: { status: "VOID" } });
-
-      // Unpaid orders that include this event can no longer be paid. Release them.
-      const unpaid = await tx.order.findMany({
-        where: {
-          status: { in: ["PENDING", "RESERVED"] },
-          items: { some: { ticketType: { eventId } } },
-        },
-        include: { items: true },
-      });
-
-      for (const order of unpaid) {
-        const flippedOrder = await tx.order.updateMany({
-          where: { id: order.id, status: { in: ["PENDING", "RESERVED"] } },
-          data: { status: "CANCELLED" },
-        });
-        if (flippedOrder.count > 0) await releaseStock(tx, order.items);
-      }
-    });
-  }
-
-  const [updated, paidOrdersToRefund] = await Promise.all([
-    prisma.event.findUniqueOrThrow({ where: { id: eventId } }),
-    prisma.order.count({
-      // Complimentary orders were never paid, so there is nothing to refund.
-      where: { status: "PAID", isComp: false, items: { some: { ticketType: { eventId } } } },
-    }),
+  const [cities, countries, categories] = await Promise.all([
+    prisma.event.groupBy({ by: ["city"], where, _count: { _all: true } }),
+    prisma.event.groupBy({ by: ["country"], where, _count: { _all: true } }),
+    prisma.event.groupBy({ by: ["category"], where, _count: { _all: true } }),
   ]);
 
-  if (newlyCancelled) background(notifyEventCancelled(eventId), "event cancelled emails");
-
-  return { event: updated, paidOrdersToRefund };
+  return {
+    cities: mergeNames(cities.map((c) => ({ name: c.city, count: c._count._all }))),
+    countries: mergeNames(countries.map((c) => ({ name: c.country, count: c._count._all }))),
+    categories: categories.map((c) => ({ value: c.category, count: c._count._all })),
+  };
 }
 
-// Only events that never had an order can be deleted. Otherwise cancel.
-export async function deleteEvent(userId: string, role: Role, eventId: string) {
-  await getManagedEvent(userId, role, eventId);
+// One event page. Includes the organiser's name, and nothing private about them.
+export async function getEventDetail(slug: string) {
+  const event = await prisma.event.findFirst({
+    where: { slug, status: { in: VISIBLE } },
+    include: { ticketTypes: activeTickets, seller: { select: { id: true, businessName: true } } },
+  });
+  if (!event) throw ApiError.notFound("Event not found");
+  const [withRating] = await withSellerRatings([event]);
+  return withRating;
+}
 
-  const ordered = await prisma.orderItem.count({ where: { ticketType: { eventId } } });
-  if (ordered > 0) throw ApiError.conflict("This event has orders. Cancel it instead of deleting it.");
+// Up to 4 live events like this one: same category, same city, or the same organiser, best matches first.
+export async function similarEvents(slug: string) {
+  const base = await prisma.event.findFirst({
+    where: { slug, status: { in: VISIBLE } },
+    select: { id: true, category: true, city: true, sellerId: true },
+  });
+  if (!base) throw ApiError.notFound("Event not found");
 
-  await prisma.event.delete({ where: { id: eventId } });
+  const related: Prisma.EventWhereInput[] = [{ city: { equals: base.city, mode: "insensitive" } }, { sellerId: base.sellerId }];
+  if (base.category !== "OTHER") related.push({ category: base.category }); // "Other" says nothing about what it is
+
+  const candidates = await prisma.event.findMany({
+    where: { ...liveNow(), id: { not: base.id }, OR: related },
+    include: { ticketTypes: activeTickets },
+    orderBy: { startsAt: "asc" },
+    take: 24,
+  });
+
+  const score = (e: (typeof candidates)[number]) =>
+    (base.category !== "OTHER" && e.category === base.category ? 2 : 0) +
+    (e.city.toLowerCase() === base.city.toLowerCase() ? 1 : 0) +
+    (e.sellerId === base.sellerId ? 1 : 0);
+
+  const best = candidates
+    .map((event) => ({ event, score: score(event) }))
+    .sort((a, b) => b.score - a.score || a.event.startsAt.getTime() - b.event.startsAt.getTime())
+    .slice(0, 4)
+    .map((x) => x.event);
+  return await withSellerRatings(best);
+}
+
+// The live events that sold the most tickets in the last 7 days.
+export async function trendingEvents() {
+  const rows = await prisma.ticket.groupBy({
+    by: ["eventId"],
+    where: { createdAt: { gte: new Date(Date.now() - 7 * DAY_MS) }, status: { not: "VOID" }, event: liveNow() },
+    _count: { _all: true },
+    orderBy: { _count: { eventId: "desc" } },
+    take: 8,
+  });
+  if (rows.length === 0) return [];
+
+  const events = await prisma.event.findMany({
+    where: { id: { in: rows.map((r) => r.eventId) }, ...liveNow() },
+    include: { ticketTypes: activeTickets },
+  });
+
+  const byId = new Map(events.map((e) => [e.id, e]));
+  const ordered = rows.map((r) => byId.get(r.eventId)).filter((e): e is NonNullable<typeof e> => e !== undefined);
+  return await withSellerRatings(ordered);
+}
+
+// Looks up a handful of events by their links, in the order asked. Events that are gone are left out.
+export async function lookupEvents(slugs: string[]) {
+  if (slugs.length === 0) return [];
+
+  const events = await prisma.event.findMany({
+    where: { slug: { in: slugs }, ...liveNow() },
+    include: { ticketTypes: activeTickets },
+  });
+
+  const bySlug = new Map(events.map((e) => [e.slug, e]));
+  const ordered = slugs.map((s) => bySlug.get(s)).filter((e): e is NonNullable<typeof e> => e !== undefined);
+  return await withSellerRatings(ordered);
 }
 // ==========================================
-// END OF FILE: backend/src/modules/events/events.service.ts
+// END OF FILE: backend/src/modules/events/discovery.service.ts
 // ==========================================

@@ -83,6 +83,7 @@ export interface EventSummary extends EventBrief {
   maxCapacity: number | null; // the most people the event holds. null means no limit
   ticketTypes: TicketType[];
   seller?: { id: string; businessName: string };
+  sellerRating?: { average: number; count: number } | null; // the organiser's overall rating from past events
   // Only sellers and admins receive these.
   reviewNote?: string | null; // why the event was rejected or taken down
   submittedAt?: string | null;

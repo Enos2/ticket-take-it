@@ -150,6 +150,11 @@ enum WaitlistStatus {
   EXPIRED
 }
 
+enum MediaKind {
+  IMAGE
+  VIDEO
+}
+
 enum EmailTokenType {
   VERIFY_EMAIL
   RESET_PASSWORD
@@ -158,6 +163,7 @@ enum EmailTokenType {
 model User {
   staffRoles StaffMember[]
   waitlist   WaitlistEntry[]
+  reviews    EventReview[]
   id            String         @id @default(cuid())
   email         String         @unique
   passwordHash  String
@@ -271,6 +277,8 @@ model Event {
   refundRequests RefundRequest[]
   promoCodes   PromoCode[]
   waitlist     WaitlistEntry[]
+  reviews      EventReview[]
+  media        EventMedia[]
 
   @@index([sellerId])
   @@index([status, startsAt])
@@ -724,6 +732,39 @@ model WaitlistEntry {
 
   @@index([eventId, status, createdAt])
   @@index([userId, status])
+}
+
+// A rating and an optional comment from someone who was checked in at the event. One per person per event.
+model EventReview {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Int // 1 to 5
+  comment   String?
+  hidden    Boolean  @default(false) // an admin took it down. It no longer shows or counts
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([eventId, userId])
+  @@index([eventId, hidden, createdAt])
+}
+
+// A photo or video shown on the event page. Photos are links to pictures hosted elsewhere. Videos are YouTube or Vimeo links.
+model EventMedia {
+  id            String    @id @default(cuid())
+  eventId       String
+  event         Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  kind          MediaKind
+  url           String // the picture, or the video page the organiser pasted
+  videoProvider String? // "youtube" or "vimeo". Only for videos
+  videoId       String? // the id inside that provider. Only for videos
+  caption       String?
+  sortOrder     Int       @default(0)
+  createdAt     DateTime  @default(now())
+
+  @@index([eventId, sortOrder])
 }
 // ==========================================
 // END OF FILE: backend/prisma/schema.prisma

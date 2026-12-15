@@ -270,6 +270,9 @@ export default function EventManage() {
         <NavLink to={`/seller/events/${event.id}/waitlist`} className={tabClass}>
           Waitlist
         </NavLink>
+        <NavLink to={`/seller/events/${event.id}/gallery`} className={tabClass}>
+          Gallery
+        </NavLink>
         <NavLink to={`/seller/events/${event.id}/details`} className={tabClass}>
           Details
         </NavLink>

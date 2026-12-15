@@ -5,13 +5,15 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, CalendarDays, CalendarX2, MapPin } from "lucide-react";
+import { ArrowLeft, CalendarDays, CalendarX2, MapPin, Star } from "lucide-react";
 import EventCard from "../../components/EventCard";
 import FollowButton from "../../components/FollowButton";
 import HeartButton from "../../components/HeartButton";
 import ResaleListings from "../../components/ResaleListings";
 import SeatPicker from "../../components/SeatPicker";
 import ShareButton from "../../components/ShareButton";
+import EventGallery from "../../components/EventGallery";
+import EventReviews from "../../components/EventReviews";
 import TicketPicker from "../../components/TicketPicker";
 import Alert from "../../components/ui/Alert";
 import Card from "../../components/ui/Card";
@@ -118,6 +120,12 @@ export default function EventDetail() {
               <Link to={`/organizers/${event.seller.id}`} className="font-semibold text-gold underline-offset-4 hover:underline">
                 {event.seller.businessName}
               </Link>
+              {event.sellerRating ? (
+                <span className="ml-2 inline-flex items-center gap-1">
+                  <Star className="size-3.5 fill-gold text-gold" aria-hidden="true" />
+                  {event.sellerRating.average.toFixed(1)} ({event.sellerRating.count} {event.sellerRating.count === 1 ? "review" : "reviews"})
+                </span>
+              ) : null}
             </p>
           ) : null}
 
@@ -129,6 +137,8 @@ export default function EventDetail() {
 
           <h2 className="mt-8 mb-2 text-sm font-semibold tracking-widest text-gold uppercase">About this event</h2>
           <p className="text-base leading-relaxed whitespace-pre-line text-muted">{event.description}</p>
+
+          <EventGallery eventId={event.id} />
 
           <h2 className="mt-10 mb-4 text-sm font-semibold tracking-widest text-gold uppercase">Tickets</h2>
           {tickets.length === 0 ? (
@@ -175,6 +185,8 @@ export default function EventDetail() {
           </Card>
         </aside>
       </div>
+
+      <EventReviews eventId={event.id} />
 
       {related.length > 0 ? (
         <section className="mt-16" aria-label="Similar events">

@@ -17,6 +17,8 @@ import compsRoutes from "./comps.routes";
 import seatingRoutes from "../seating/seating.routes";
 import promoRoutes from "../promos/promo.routes";
 import waitlistRoutes from "../waitlist/waitlist.routes";
+import reviewRoutes from "../reviews/reviews.routes";
+import mediaRoutes from "../media/media.routes";
 
 const router = Router();
 
@@ -48,6 +50,12 @@ router.use("/:eventId/promos", promoRoutes);
 
 // Nested route: /events/:eventId/waitlist (join a sold-out event's waitlist, see my place, organiser view)
 router.use("/:eventId/waitlist", waitlistRoutes);
+
+// Nested route: /events/:eventId/reviews (public ratings, and reviews from people who attended)
+router.use("/:eventId/reviews", reviewRoutes);
+
+// Nested route: /events/:eventId/media (the photo and video gallery)
+router.use("/:eventId/media", mediaRoutes);
 
 router.get("/:slug/similar", discovery.similar);
 router.get("/:slug", discovery.detail);
