@@ -73,6 +73,7 @@ export interface ReceiptData {
   status: OrderStatus;
   currency: string;
   totalCents: number;
+  discountCents: number;
   createdAt: string;
   paidAt: string | null;
   refundedAt: string | null;

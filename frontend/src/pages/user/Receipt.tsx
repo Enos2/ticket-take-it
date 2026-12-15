@@ -115,11 +115,19 @@ export default function Receipt() {
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums text-fg">{line.quantity}</td>
                 <td className="px-4 py-3 text-right tabular-nums text-muted">{formatMoney(line.unitPriceCents, r.currency)}</td>
-                <td className="py-3 pl-4 text-right font-medium tabular-nums text-fg">{formatMoney(line.subtotalCents, r.currency)}</td>
+                <td className="py-3 pl-4 text-right font-medium tabular-nums text-fg">{formatMoney(r.discountCents > 0 ? line.unitPriceCents * line.quantity : line.subtotalCents, r.currency)}</td>
               </tr>
             ))}
           </tbody>
           <tfoot>
+            {r.discountCents > 0 ? (
+              <tr>
+                <td colSpan={3} className="pt-5 text-right text-sm text-muted">
+                  Promo code
+                </td>
+                <td className="pt-5 text-right font-medium tabular-nums text-ok">-{formatMoney(r.discountCents, r.currency)}</td>
+              </tr>
+            ) : null}
             <tr>
               <td colSpan={3} className="pt-5 text-right text-sm text-muted">
                 Total paid

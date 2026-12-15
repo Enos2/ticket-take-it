@@ -99,13 +99,19 @@ export default function OrderDetail() {
                   <span className="font-semibold text-fg">{item.quantity} ×</span> {item.ticketType.name}
                   {item.ticketType.event ? <span className="block text-xs">{item.ticketType.event.title}</span> : null}
                 </span>
-                <span className="shrink-0 font-medium text-fg">{formatMoney(item.subtotalCents, order.currency)}</span>
+                <span className="shrink-0 font-medium text-fg">{formatMoney(order.discountCents > 0 ? item.unitPriceCents * item.quantity : item.subtotalCents, order.currency)}</span>
               </li>
             ))}
           </ul>
         ) : (
           <p className="border-b border-line pb-5 text-sm text-muted">A ticket bought from another fan on Ticket Take It.</p>
         )}
+        {order.discountCents > 0 ? (
+          <div className="mt-5 flex items-baseline justify-between text-sm">
+            <span className="text-muted">Promo code</span>
+            <span className="font-medium text-ok">-{formatMoney(order.discountCents, order.currency)}</span>
+          </div>
+        ) : null}
         <div className="mt-5 flex items-baseline justify-between">
           <span className="text-sm text-muted">Total</span>
           <span className="text-xl font-extrabold text-fg">{formatMoney(order.totalCents, order.currency)}</span>

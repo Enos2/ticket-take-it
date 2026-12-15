@@ -130,6 +130,7 @@ export interface Order {
   reference: string;
   status: OrderStatus;
   totalCents: number;
+  discountCents: number; // what a promo code took off. Already taken out of totalCents
   currency: string;
   reservationExpiresAt: string | null;
   paidAt: string | null;

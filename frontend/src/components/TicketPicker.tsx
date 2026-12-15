@@ -11,11 +11,14 @@ import { useAuth } from "../lib/authStore";
 import { cx } from "../lib/cx";
 import { TIER_LABEL, availableNow, isEventOver, saleState } from "../lib/events";
 import { formatDateTime, formatMoney } from "../lib/format";
+import type { PromoCheck } from "../lib/promos";
 import type { EventSummary, Order, TicketType } from "../lib/types";
 import Alert from "./ui/Alert";
 import Badge from "./ui/Badge";
 import Button from "./ui/Button";
 import Card from "./ui/Card";
+import PromoCodeInput from "./PromoCodeInput";
+import WaitlistPanel from "./WaitlistPanel";
 
 // The server allows up to 100. Twenty is plenty for one tap-and-go purchase.
 const MAX_PER_TICKET = 20;
@@ -54,6 +57,7 @@ export default function TicketPicker({ event, tickets }: TicketPickerProps) {
 
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [error, setError] = useState<string | null>(null);
+  const [promo, setPromo] = useState<PromoCheck | null>(null); // a code that was checked for the tickets chosen now
 
   const over = isEventOver(event);
   const rows = tickets.map((ticket) => buildRow(event, ticket));
@@ -66,12 +70,14 @@ export default function TicketPicker({ event, tickets }: TicketPickerProps) {
   const totalCents = selected.reduce((sum, row) => sum + row.ticket.priceCents * qty(row), 0);
   const ticketCount = selected.reduce((sum, row) => sum + qty(row), 0);
   const currency = tickets[0]?.currency ?? "KES";
+  const discountCents = promo?.discountCents ?? 0;
+  const payableCents = totalCents - discountCents;
 
   // Stock can change while the page is open. Selections that no longer fit must be adjusted first.
   const outOfRange = selected.some((row) => qty(row) > row.max || qty(row) < row.min);
 
   const createOrder = useMutation({
-    mutationFn: (items: { ticketTypeId: string; quantity: number }[]) => api.post<Order>("/orders", { items }),
+    mutationFn: (body: { items: { ticketTypeId: string; quantity: number }[]; promoCode?: string }) => api.post<Order>("/orders", body),
     onSuccess: (order) => {
       // Stock changed, so anything showing availability is out of date.
       void queryClient.invalidateQueries({ queryKey: ["event", event.slug] });
@@ -90,6 +96,7 @@ export default function TicketPicker({ event, tickets }: TicketPickerProps) {
 
   function change(row: Row, delta: 1 | -1) {
     setError(null);
+    setPromo(null); // the discount depends on what is in the basket, so it must be checked again
     setQuantities((prev) => {
       const current = prev[row.ticket.id] ?? 0;
       const next = delta > 0 ? (current === 0 ? row.min : current + 1) : current <= row.min ? 0 : current - 1;
@@ -106,14 +113,17 @@ export default function TicketPicker({ event, tickets }: TicketPickerProps) {
       return;
     }
 
-    createOrder.mutate(selected.map((row) => ({ ticketTypeId: row.ticket.id, quantity: qty(row) })));
+    createOrder.mutate({
+      items: selected.map((row) => ({ ticketTypeId: row.ticket.id, quantity: qty(row) })),
+      promoCode: promo?.code,
+    });
   }
 
   const buttonLabel = !user
     ? "Sign in to continue"
-    : totalCents === 0
+    : payableCents === 0
       ? "Get your free tickets"
-      : `Continue to checkout (${formatMoney(totalCents, currency)})`;
+      : `Continue to checkout (${formatMoney(payableCents, currency)})`;
 
   return (
     <div>
@@ -208,10 +218,7 @@ export default function TicketPicker({ event, tickets }: TicketPickerProps) {
         </div>
       ) : soldOutEvent ? (
         <div className="mt-6">
-          <Alert variant="info">
-            <p className="font-semibold">This event is sold out.</p>
-            <p className="mt-1">If someone does not complete their payment, their tickets are released, so check back later.</p>
-          </Alert>
+          <WaitlistPanel eventId={event.id} eventSlug={event.slug} />
         </div>
       ) : (
         <Card className="mt-6 p-5">
@@ -220,11 +227,28 @@ export default function TicketPicker({ event, tickets }: TicketPickerProps) {
               <span className="text-sm text-muted">
                 {ticketCount} {ticketCount === 1 ? "ticket" : "tickets"}
               </span>
-              <span className="text-xl font-extrabold text-fg">{formatMoney(totalCents, currency)}</span>
+              <span className="text-xl font-extrabold text-fg">{formatMoney(payableCents, currency)}</span>
             </div>
           ) : (
             <p className="mb-4 text-sm text-muted">Choose how many tickets you would like.</p>
           )}
+
+          {ticketCount > 0 && user && !outOfRange && totalCents > 0 ? (
+            <div className="mb-4">
+              <PromoCodeInput
+                eventId={event.id}
+                items={selected.map((row) => ({ ticketTypeId: row.ticket.id, quantity: qty(row) }))}
+                applied={promo}
+                onApplied={setPromo}
+                onCleared={() => setPromo(null)}
+              />
+              {promo ? (
+                <p className="mt-2 text-xs text-muted">
+                  {formatMoney(totalCents, currency)} less {formatMoney(discountCents, currency)} promo discount.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           {error ? (
             <div className="mb-4">

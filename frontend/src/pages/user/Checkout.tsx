@@ -333,11 +333,17 @@ export default function Checkout() {
                   <span className="text-muted">
                     <span className="font-semibold text-fg">{item.quantity} ×</span> {item.ticketType.name}
                   </span>
-                  <span className="shrink-0 font-medium text-fg">{formatMoney(item.subtotalCents, order.currency)}</span>
+                  <span className="shrink-0 font-medium text-fg">{formatMoney(order.discountCents > 0 ? item.unitPriceCents * item.quantity : item.subtotalCents, order.currency)}</span>
                 </li>
               ))}
             </ul>
 
+            {order.discountCents > 0 ? (
+              <div className="mt-5 flex items-baseline justify-between text-sm">
+                <span className="text-muted">Promo code</span>
+                <span className="font-medium text-ok">-{formatMoney(order.discountCents, order.currency)}</span>
+              </div>
+            ) : null}
             <div className="mt-5 flex items-baseline justify-between">
               <span className="text-sm text-muted">Total</span>
               <span className="text-2xl font-extrabold text-fg">{total}</span>
