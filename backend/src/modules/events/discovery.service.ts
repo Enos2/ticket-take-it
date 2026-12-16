@@ -5,6 +5,7 @@
 import { EventStatus, Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { ApiError } from "../../utils/ApiError";
+import { withSellerRatings } from "../reviews/reviews.service";
 import { SearchEventsQuery } from "./discovery.schema";
 
 const NAIROBI_OFFSET = "+03:00"; // Nairobi has no daylight saving
@@ -15,12 +16,12 @@ const MAX_SEARCH_WORDS = 5;
 const VISIBLE: EventStatus[] = ["PUBLISHED", "SOLD_OUT"];
 
 // Only tickets that are on sale, cheapest first.
-const activeTickets = {
+export const activeTickets = {
   where: { isActive: true },
   orderBy: { priceCents: "asc" },
 } satisfies Prisma.Event$ticketTypesArgs;
 
-const liveNow = () => ({ status: { in: VISIBLE }, endsAt: { gte: new Date() } });
+export const liveNow = () => ({ status: { in: VISIBLE }, endsAt: { gte: new Date() } });
 
 function orderFor(sort: SearchEventsQuery["sort"]): Prisma.EventOrderByWithRelationInput[] {
   switch (sort) {
@@ -86,7 +87,7 @@ export async function searchEvents(query: SearchEventsQuery) {
     prisma.event.count({ where }),
   ]);
 
-  return { items, total, page, limit };
+  return { items: await withSellerRatings(items), total, page, limit };
 }
 
 interface Counted {
@@ -130,7 +131,8 @@ export async function getEventDetail(slug: string) {
     include: { ticketTypes: activeTickets, seller: { select: { id: true, businessName: true } } },
   });
   if (!event) throw ApiError.notFound("Event not found");
-  return event;
+  const [withRating] = await withSellerRatings([event]);
+  return withRating;
 }
 
 // Up to 4 live events like this one: same category, same city, or the same organiser, best matches first.
@@ -156,12 +158,12 @@ export async function similarEvents(slug: string) {
     (e.city.toLowerCase() === base.city.toLowerCase() ? 1 : 0) +
     (e.sellerId === base.sellerId ? 1 : 0);
 
-  return candidates
+  const best = candidates
     .map((event) => ({ event, score: score(event) }))
     .sort((a, b) => b.score - a.score || a.event.startsAt.getTime() - b.event.startsAt.getTime())
-    .slice(0, 8)
     .slice(0, 4)
     .map((x) => x.event);
+  return await withSellerRatings(best);
 }
 
 // The live events that sold the most tickets in the last 7 days.
@@ -181,7 +183,8 @@ export async function trendingEvents() {
   });
 
   const byId = new Map(events.map((e) => [e.id, e]));
-  return rows.map((r) => byId.get(r.eventId)).filter((e): e is NonNullable<typeof e> => e !== undefined);
+  const ordered = rows.map((r) => byId.get(r.eventId)).filter((e): e is NonNullable<typeof e> => e !== undefined);
+  return await withSellerRatings(ordered);
 }
 
 // Looks up a handful of events by their links, in the order asked. Events that are gone are left out.
@@ -194,7 +197,8 @@ export async function lookupEvents(slugs: string[]) {
   });
 
   const bySlug = new Map(events.map((e) => [e.slug, e]));
-  return slugs.map((s) => bySlug.get(s)).filter((e): e is NonNullable<typeof e> => e !== undefined);
+  const ordered = slugs.map((s) => bySlug.get(s)).filter((e): e is NonNullable<typeof e> => e !== undefined);
+  return await withSellerRatings(ordered);
 }
 // ==========================================
 // END OF FILE: backend/src/modules/events/discovery.service.ts

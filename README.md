@@ -32,7 +32,7 @@ Ticket Take It solves four problems in event ticketing: **overselling**, **clums
 | **Seller** (`SELLER`) | Event organizers | Create and publish events, manage ticket types, see sales and attendees, scan tickets at the door |
 | **Admin** (`ADMIN`) | Platform operators | Approve sellers, oversee everything, refund orders, work the refund queue |
 
-> **Status:** the backend is feature-complete and covered by automated tests. The frontend is not built yet. Real money only moves once live payment credentials are configured (see [Deployment](#deployment)).
+> **Status:** the backend and the React frontend are built, and the backend is covered by automated tests that run on every push (see [Testing](#testing)). Real money only moves once live payment credentials are configured (see [Deployment](#deployment)).
 
 ---
 
@@ -68,6 +68,26 @@ Draft, publish, unpublish, edit and cancel events. Add, edit and deactivate tick
 ### Admin tools
 
 Approve, reject or suspend sellers. Enable or disable accounts. See every event and order. Refund orders, refund a whole cancelled event in batches, and work the refund queue.
+
+### Promo codes
+
+Organisers create discount codes per event: a percentage or a fixed amount, with an optional total-use limit, a per-buyer limit, and an end date. A use is claimed with one conditional `UPDATE`, so a limit of 3 holds even when 10 buyers try at once, and an unpaid order that is cancelled or expires gives its use back. The discount is taken out of the order lines as well as the total, so seller earnings match what the buyer paid. Kenyan shilling discounts round down to whole shillings.
+
+### Waitlist
+
+When an event is sold out, buyers can join a waitlist. A background job emails people in the order they joined when tickets come back, never telling more people than there are tickets. A notice lasts 2 hours and is not a hold, so stock stays first come, first served.
+
+### Reviews and ratings
+
+Only people whose ticket was scanned at the door can review an event, once each, with a 1 to 5 rating and an optional comment. Reviews show a first name and last initial. Event cards and pages show the organiser's overall rating. An admin can hide a review.
+
+### Recommendations
+
+Signed-in buyers get "Recommended for you" on the home page. Their tickets (weighted more) and favourites show which categories, cities and organisers they like, and upcoming on-sale events are scored against that, with a small boost for popular and soon-starting events. Events they already hold or saved are left out, and no organiser takes more than two places. People with no history, or whose taste matches nothing on sale, fall back to the popular list.
+
+### Photo and video gallery
+
+Organisers add photo links and YouTube or Vimeo links, up to 20 per event, and put them in order. Videos are matched by provider and id, so no other site can be embedded.
 
 ### Email
 
@@ -118,7 +138,9 @@ Every provider (Paystack, M-Pesa, the development mock) ends in the same settlem
 | Layer | Implementation |
 | :--- | :--- |
 | Passwords | `bcrypt`, 72-byte limit enforced, timing-safe login (the same answer for unknown emails) |
-| Sessions | 15-minute access tokens. Refresh tokens are stored hashed, rotate on every use, and a reused token signs the whole session out |
+| Sessions | 15-minute access tokens. Refresh tokens are stored hashed, rotate on every use, and a reused token signs the whole session out. People can see their signed-in devices and sign any of them out |
+| Lockout | Five wrong passwords or codes in a row lock sign-in for 15 minutes. A locked account answers exactly like a wrong password, and its owner is emailed |
+| Two-factor | Optional TOTP (authenticator app) with 8 one-time recovery codes. Each code works once. The secret is encrypted at rest with a key derived from `JWT_REFRESH_SECRET` |
 | Accounts | Roles are read from the database on every request, so role changes and disabled accounts apply immediately |
 | Validation | `zod` on every body, query and parameter. Unknown keys are stripped |
 | Rate limiting | General, strict on auth endpoints, separate for payments. Provider callbacks are exempt |
@@ -152,6 +174,7 @@ Base URL: `/api/v1`. Successful responses look like `{ "success": true, "data": 
 | Method | Endpoint | Description | Access |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/` | Published events (paginated) | Public |
+| `GET` | `/recommended` | Events picked for the signed-in person | Signed in |
 | `GET` | `/:slug` | One event | Public |
 | `POST` | `/` | Create a draft event | Approved seller, admin |
 | `PATCH` | `/:eventId` | Edit | Owner, admin |
@@ -160,6 +183,33 @@ Base URL: `/api/v1`. Successful responses look like `{ "success": true, "data": 
 | `GET` | `/:eventId/tickets` | Ticket types on sale | Public |
 | `POST` | `/:eventId/tickets` | Add a ticket type | Owner, admin |
 | `PATCH` / `DELETE` | `/:eventId/tickets/:ticketId` | Edit, or delete if never ordered | Owner, admin |
+
+### Promo codes, waitlist, reviews, gallery `/events/:eventId/...`
+
+| Method | Endpoint | Description | Access |
+| :--- | :--- | :--- | :--- |
+| `GET` `POST` | `/promos` | List, create promo codes | Owner, admin |
+| `PATCH` `DELETE` | `/promos/:promoId` | Switch off, delete (a used code is only switched off) | Owner, admin |
+| `POST` | `/promos/check` | Preview what a code takes off | Signed in |
+| `GET` | `/waitlist` | Who is waiting (names only) | Owner, admin |
+| `GET` `POST` | `/waitlist/mine`, `/waitlist` | My place in line, join | Signed in |
+| `DELETE` | `/waitlist/:entryId` | Leave the waitlist | Signed in |
+| `GET` | `/reviews` | Reviews and rating summary | Public |
+| `GET` `PUT` `DELETE` | `/reviews/mine`, `/reviews` | Can I review, write or change, delete my review | Signed in, checked in at the event |
+| `PATCH` | `/reviews/:reviewId` | Hide or restore a review | Admin |
+| `GET` | `/media` | The photo and video gallery | Public |
+| `GET` `POST` `PUT` `DELETE` | `/media/manage`, `/media`, `/media/order`, `/media/:mediaId` | Manage the gallery | Owner, admin |
+
+### Two-factor and devices `/auth`
+
+| Method | Endpoint | Description | Access |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/login/2fa` | Second step of signing in: a code or a recovery code | Public |
+| `GET` | `/2fa/status` | Is it on, recovery codes left | Signed in |
+| `POST` | `/2fa/setup`, `/2fa/enable` | Get a QR code, confirm it with a first code | Signed in |
+| `POST` | `/2fa/disable`, `/2fa/recovery-codes` | Needs the password and a current code | Signed in |
+| `POST` | `/sessions/list`, `/sessions/revoke-others` | Signed-in devices, sign out the others | Signed in |
+| `DELETE` | `/sessions/:sessionId` | Sign one device out | Signed in |
 
 ### Orders `/orders`
 
@@ -265,7 +315,7 @@ The API runs at `http://localhost:5000`.
 
 ## Testing
 
-The tests run against a real database, because overselling and payment races can only be tested honestly that way.
+The tests run against a real database, because overselling and payment races can only be tested honestly that way. They also run automatically on every push and pull request through GitHub Actions (`.github/workflows/ci.yml`), against a throwaway PostgreSQL, together with the backend typecheck and build and the frontend typecheck, lint and build.
 
 1. Create a **separate** database whose name contains `test` and set `TEST_DATABASE_URL` in `.env`.
 2. Apply the migrations to it with `npx prisma migrate deploy`, with `DATABASE_URL` pointed at the test database for that one command.
@@ -286,6 +336,13 @@ The suite refuses to run if `TEST_DATABASE_URL` is missing, equals your normal d
 | `refunds.test.ts` | Refunds, the needs-refund queue, event cancellation and bulk refunds |
 | `events.test.ts` | Ownership, publishing rules, ticket type rules, protections once tickets are sold |
 | `auth.test.ts` | Token rotation and theft detection, reset and verification links, disabled accounts |
+| `security.test.ts` | Lockout, two-factor sign-in, one-time codes and recovery codes, signed-in devices |
+| `promos.test.ts` | Discount maths, KES rounding, use limits under simultaneous buyers, ledger accuracy |
+| `waitlist.test.ts` | Joining a sold-out event, fair order, never telling more people than tickets, notice expiry |
+| `reviews.test.ts` | Only checked-in people review, one each, rating maths, organiser rating, hiding |
+| `media.test.ts` | YouTube and Vimeo link rules, limits, ordering, permissions |
+| `recommendations.test.ts` | Taste scoring, leaving out owned and saved events, the organiser cap, the popular fallback |
+| `health.test.ts` | `/health` and `/ready` |
 
 ---
 
@@ -305,14 +362,24 @@ A suggested setup is the API on Render and the database on Neon.
 - [ ] If you use M-Pesa directly, finish Safaricom's go-live, set `MPESA_ENV=production`, and use an https `PUBLIC_API_URL`.
 - [ ] Leave `ENABLE_MOCK_PAYMENTS` unset. It is off by default in production.
 - [ ] Turn on database backups.
+- [ ] Apply new migrations **before** starting the new version: `npx prisma migrate deploy`.
+- [ ] Set the host's health check to `/health`, and point uptime monitoring at `/ready`, which also checks the database.
+- [ ] Deploy the backend and frontend together when a release changes sign-in (two-factor adds a second step to the login response).
+- [ ] Never change `JWT_REFRESH_SECRET` casually: it also protects stored two-factor secrets, and changing it makes them unreadable.
 
 ---
 
 ## Roadmap
 
 - [x] Backend API, payments, refunds, QR tickets, check-in and emails
-- [x] Automated test suite
-- [ ] **Frontend:** React, Vite and Tailwind v4, built to the design system below
+- [x] Automated test suite, run on every push
+- [x] Frontend: React, Vite and Tailwind v4, built to the design system below
+- [x] Promo codes, waitlist, reviews and ratings, photo and video gallery
+- [x] Lockout, two-factor sign-in, signed-in devices
+- [x] Recommendations ("events you might like")
+- [ ] Require two-factor for admin accounts
+- [ ] Real photo uploads (needs a storage service)
+- [x] Frontend lint is clean and blocks CI
 - [ ] Ticket QR images and PDFs attached to emails
 - [ ] A job queue for large email batches
 - [ ] Automatic M-Pesa refunds

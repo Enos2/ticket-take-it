@@ -19,6 +19,7 @@ import promoRoutes from "../promos/promo.routes";
 import waitlistRoutes from "../waitlist/waitlist.routes";
 import reviewRoutes from "../reviews/reviews.routes";
 import mediaRoutes from "../media/media.routes";
+import { recommended } from "../recommendations/recommendations.controller";
 
 const router = Router();
 
@@ -35,6 +36,7 @@ router.get("/", discovery.search);
 router.get("/filters", discovery.filters);
 router.get("/trending", discovery.trending);
 router.get("/lookup", discovery.lookup);
+router.get("/recommended", authenticate, recommended); // events picked for the signed-in person
 
 // Nested route: /events/:eventId/tickets
 router.use("/:eventId/tickets", ticketRoutes);

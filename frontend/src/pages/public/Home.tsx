@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/pages/public/Home.tsx
-// PURPOSE: Landing page: hero, trending events, the next few events, recently viewed and what makes the platform different.
+// PURPOSE: Landing page: hero, events picked for the signed-in person, trending events, the next few events, recently viewed and what makes the platform different.
 // ==========================================
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -10,6 +10,7 @@ import EventGrid from "../../components/EventGrid";
 import RecentlyViewed from "../../components/RecentlyViewed";
 import { buttonClasses } from "../../components/ui/styles";
 import { api } from "../../lib/api";
+import { useAuth } from "../../lib/authStore";
 import { useTitle } from "../../lib/useTitle";
 import type { EventSummary } from "../../lib/types";
 
@@ -44,6 +45,16 @@ export default function Home() {
     queryFn: () => api.get<EventSummary[]>("/events/trending"),
   });
 
+  // Picked from the person's tickets and favourites. A person with no history gets the popular list, which Trending already shows, so only personal picks are used here.
+  const user = useAuth((s) => s.user);
+  const forYou = useQuery({
+    queryKey: ["events", "recommended", user?.id],
+    queryFn: () => api.get<{ reason: "personalised" | "popular"; items: EventSummary[] }>("/events/recommended"),
+    enabled: Boolean(user),
+    staleTime: 5 * 60_000,
+  });
+  const picks = forYou.data?.reason === "personalised" ? forYou.data.items.slice(0, 4) : [];
+
   const events = upcoming.data?.items ?? [];
   const hasMore = (upcoming.data?.meta.total ?? 0) > events.length;
   const hot = (trending.data ?? []).slice(0, 4);
@@ -70,6 +81,21 @@ export default function Home() {
           </Link>
         </div>
       </section>
+
+      {/* picked for the signed-in person: only shown when there is something to go on */}
+      {picks.length > 0 ? (
+        <section className="mx-auto max-w-6xl px-4 pt-14 sm:px-6" aria-label="Recommended events">
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold text-fg sm:text-3xl">Recommended for you</h2>
+            <p className="mt-1 text-sm text-muted">Based on the events you have been to and saved.</p>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {picks.map((event) => (
+              <EventCard key={event.id} event={event} />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {/* trending: only shown once people have been buying */}
       {hot.length > 0 ? (
