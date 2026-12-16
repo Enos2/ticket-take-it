@@ -31,6 +31,7 @@ process.env.JWT_ACCESS_SECRET ??= "test-access-secret-test-access-secret-0001";
 process.env.JWT_REFRESH_SECRET ??= "test-refresh-secret-test-refresh-secret-0002";
 process.env.BCRYPT_ROUNDS = "10"; // the fastest allowed, so tests stay quick
 process.env.REQUIRE_EMAIL_VERIFICATION = "false";
+process.env.REQUIRE_ADMIN_2FA = "false"; // the admin tests turn it on where they need it
 process.env.ENABLE_MOCK_PAYMENTS = "true";
 process.env.PAYMENT_WEBHOOK_SECRET = "test_webhook_secret_123456";
 process.env.PAYSTACK_SECRET_KEY = "sk_test_vitest_secret_key"; // fake: Paystack calls are mocked in the tests

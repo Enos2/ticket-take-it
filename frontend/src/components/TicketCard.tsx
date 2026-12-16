@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/components/TicketCard.tsx
-// PURPOSE: One ticket with its QR code, seat and PDF download, shown to the person who holds it.
+// PURPOSE: One ticket with its QR code, seat, PDF download and an Add to calendar menu, shown to the person who holds it.
 // ==========================================
 import type { ReactNode } from "react";
 import { QRCodeSVG } from "qrcode.react";
@@ -9,6 +9,7 @@ import { cx } from "../lib/cx";
 import { formatDateTime } from "../lib/format";
 import { TICKET_STATUS_LABEL } from "../lib/orders";
 import type { TicketStatus } from "../lib/types";
+import AddToCalendar from "./AddToCalendar";
 import DownloadTicketButton from "./DownloadTicketButton";
 import Badge from "./ui/Badge";
 import Card from "./ui/Card";
@@ -20,6 +21,7 @@ interface TicketCardProps {
   ticketName: string;
   eventTitle: string;
   startsAt?: string;
+  endsAt?: string; // when missing, the calendar entry lasts three hours
   venue?: string;
   seat?: string; // for example "Floor · Row A · Seat 3"
   orderReference?: string;
@@ -34,6 +36,7 @@ export default function TicketCard({
   ticketName,
   eventTitle,
   startsAt,
+  endsAt,
   venue,
   seat,
   orderReference,
@@ -72,6 +75,21 @@ export default function TicketCard({
               </li>
             ) : null}
           </ul>
+
+          {startsAt && status === "VALID" ? (
+            <div className="mt-4">
+              <AddToCalendar
+                event={{
+                  id: ticketId,
+                  title: eventTitle,
+                  startsAt,
+                  endsAt,
+                  location: venue,
+                  description: `${ticketName}${seat ? `, ${seat}` : ""}. Show your QR code at the entrance.`,
+                }}
+              />
+            </div>
+          ) : null}
 
           {orderReference ? <p className="mt-3 text-xs text-muted">Order {orderReference}</p> : null}
         </div>

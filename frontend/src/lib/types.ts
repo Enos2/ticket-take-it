@@ -35,6 +35,8 @@ export interface User {
   createdAt: string;
   sellerProfile: SellerSummary | null;
   doorStaff?: boolean; // works the door for an organizer
+  twoFactorEnabled?: boolean;
+  twoFactorRequired?: boolean; // an admin who must turn two-factor on before the admin area works
 }
 
 export interface AuthResult {
@@ -42,6 +44,9 @@ export interface AuthResult {
   accessToken: string;
   refreshToken: string;
 }
+
+// Signing in either finishes, or asks for a code from the authenticator app first.
+export type LoginResponse = AuthResult | { twoFactorRequired: true; challengeToken: string };
 
 export interface TicketType {
   id: string;

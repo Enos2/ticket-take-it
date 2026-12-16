@@ -140,7 +140,7 @@ Every provider (Paystack, M-Pesa, the development mock) ends in the same settlem
 | Passwords | `bcrypt`, 72-byte limit enforced, timing-safe login (the same answer for unknown emails) |
 | Sessions | 15-minute access tokens. Refresh tokens are stored hashed, rotate on every use, and a reused token signs the whole session out. People can see their signed-in devices and sign any of them out |
 | Lockout | Five wrong passwords or codes in a row lock sign-in for 15 minutes. A locked account answers exactly like a wrong password, and its owner is emailed |
-| Two-factor | Optional TOTP (authenticator app) with 8 one-time recovery codes. Each code works once. The secret is encrypted at rest with a key derived from `JWT_REFRESH_SECRET` |
+| Two-factor | Optional TOTP (authenticator app) with 8 one-time recovery codes. Each code works once. The secret is encrypted at rest with a key derived from `JWT_REFRESH_SECRET`. **Required for admins in production** (`REQUIRE_ADMIN_2FA`): an admin without it can sign in and set it up, and nothing else, until it is on |
 | Accounts | Roles are read from the database on every request, so role changes and disabled accounts apply immediately |
 | Validation | `zod` on every body, query and parameter. Unknown keys are stripped |
 | Rate limiting | General, strict on auth endpoints, separate for payments. Provider callbacks are exempt |
@@ -337,6 +337,7 @@ The suite refuses to run if `TEST_DATABASE_URL` is missing, equals your normal d
 | `events.test.ts` | Ownership, publishing rules, ticket type rules, protections once tickets are sold |
 | `auth.test.ts` | Token rotation and theft detection, reset and verification links, disabled accounts |
 | `security.test.ts` | Lockout, two-factor sign-in, one-time codes and recovery codes, signed-in devices |
+| `admin2fa.test.ts` | Admins are held back until two-factor is on, and can still set it up |
 | `promos.test.ts` | Discount maths, KES rounding, use limits under simultaneous buyers, ledger accuracy |
 | `waitlist.test.ts` | Joining a sold-out event, fair order, never telling more people than tickets, notice expiry |
 | `reviews.test.ts` | Only checked-in people review, one each, rating maths, organiser rating, hiding |
@@ -355,7 +356,8 @@ A suggested setup is the API on Render and the database on Neon.
 - [ ] Set `NODE_ENV=production`. The server then refuses placeholder secrets.
 - [ ] Generate new random `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`, and keep them different.
 - [ ] Use Neon's **pooled** connection string for the app. Run migrations with `npx prisma migrate deploy`.
-- [ ] Seed the admin with `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`.
+- [ ] Seed the admin with `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. In production the admin must then turn on two-factor (Account, Settings) before the admin area opens.
+- [ ] Know the break-glass: an admin who loses their phone **and** recovery codes can be reset by someone with database access using `RESET_2FA_EMAIL=<email> npm run admin:reset-2fa`. It turns two-factor off for that account and signs it out everywhere.
 - [ ] Point `CORS_ORIGIN` and `APP_URL` at your real https frontend.
 - [ ] Verify a domain with Resend, then set `RESEND_API_KEY` and `EMAIL_FROM`.
 - [ ] Complete Paystack's business verification, then use the **live** secret key. Set the live webhook URL to `https://<your-api>/api/v1/payments/callbacks/paystack`.
@@ -377,7 +379,7 @@ A suggested setup is the API on Render and the database on Neon.
 - [x] Promo codes, waitlist, reviews and ratings, photo and video gallery
 - [x] Lockout, two-factor sign-in, signed-in devices
 - [x] Recommendations ("events you might like")
-- [ ] Require two-factor for admin accounts
+- [x] Two-factor is required for admin accounts
 - [ ] Real photo uploads (needs a storage service)
 - [x] Frontend lint is clean and blocks CI
 - [ ] Ticket QR images and PDFs attached to emails

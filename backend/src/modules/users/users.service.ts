@@ -5,6 +5,7 @@
 import { randomBytes } from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { env } from "../../config/env";
 import { ApiError } from "../../utils/ApiError";
 import { logger } from "../../utils/logger";
 import { hashPassword, verifyPassword } from "../../utils/password";
@@ -18,6 +19,7 @@ const profileSelect = {
   phone: true,
   role: true,
   emailVerified: true,
+  twoFactorEnabled: true,
   createdAt: true,
   sellerProfile: { select: { id: true, businessName: true, status: true } },
 } satisfies Prisma.UserSelect;
@@ -25,7 +27,9 @@ const profileSelect = {
 export async function getProfile(userId: string) {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: profileSelect });
   if (!user) throw ApiError.notFound("User not found");
-  return { ...user, doorStaff: await isDoorStaff(user.id, user.email, user.emailVerified) };
+  // True while an admin still has to turn two-factor on before the admin area works.
+  const twoFactorRequired = env.REQUIRE_ADMIN_2FA && user.role === "ADMIN" && !user.twoFactorEnabled;
+  return { ...user, twoFactorRequired, doorStaff: await isDoorStaff(user.id, user.email, user.emailVerified) };
 }
 
 export async function updateProfile(userId: string, input: UpdateProfileInput) {

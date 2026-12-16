@@ -4,6 +4,7 @@
 // ==========================================
 import { Router } from "express";
 import { authenticate, requireVerifiedEmail } from "../../middleware/auth.middleware";
+import { orderLimiter } from "../../middleware/rateLimit.middleware";
 import { validate } from "../../middleware/validate.middleware";
 import { createOrderSchema } from "./orders.schema";
 import * as controller from "./orders.controller";
@@ -12,7 +13,7 @@ const router = Router();
 
 router.use(authenticate); // All order routes require login
 
-router.post("/", requireVerifiedEmail, validate(createOrderSchema), controller.create);
+router.post("/", requireVerifiedEmail, orderLimiter, validate(createOrderSchema), controller.create);
 router.get("/my-orders", controller.getMyOrders);
 router.get("/my-tickets", controller.getMyTickets);
 

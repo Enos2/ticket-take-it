@@ -46,6 +46,7 @@ const envSchema = z
     EMAIL_FROM: z.string().min(3).default("Ticket Take It <onboarding@resend.dev>"),
     RESEND_API_KEY: optionalString,
     REQUIRE_EMAIL_VERIFICATION: z.enum(["true", "false"]).optional(), // defaults to true in production
+    REQUIRE_ADMIN_2FA: z.enum(["true", "false"]).optional(), // admins must use two-factor sign-in. Defaults to true in production
 
     // Mock payments (development testing only)
     PAYMENT_WEBHOOK_SECRET: optionalString,
@@ -224,6 +225,9 @@ export const env = {
     data.REQUIRE_EMAIL_VERIFICATION !== undefined
       ? data.REQUIRE_EMAIL_VERIFICATION === "true"
       : data.NODE_ENV === "production",
+  // An admin without two-factor can sign in and set it up, but cannot use anything else until it is on.
+  REQUIRE_ADMIN_2FA:
+    data.REQUIRE_ADMIN_2FA !== undefined ? data.REQUIRE_ADMIN_2FA === "true" : data.NODE_ENV === "production",
   ENABLE_MOCK_PAYMENTS: mockEnabled,
   mpesa, // null when M-Pesa is not configured
   paystack, // null when Paystack is not configured

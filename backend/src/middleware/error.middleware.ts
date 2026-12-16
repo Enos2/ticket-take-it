@@ -13,8 +13,8 @@ export function notFoundHandler(req: Request, _res: Response, next: NextFunction
   next(new ApiError(404, `Route not found: ${req.method} ${req.originalUrl}`));
 }
 
-function send(res: Response, status: number, message: string) {
-  return res.status(status).json({ success: false, message });
+function send(res: Response, status: number, message: string, code?: string) {
+  return res.status(status).json({ success: false, message, ...(code && { code }) });
 }
 
 // express.json() errors (bad JSON, body too large) arrive as plain errors with a `type` and `status`.
@@ -36,7 +36,7 @@ export function errorHandler(err: unknown, _req: Request, res: Response, next: N
       logger.error({ err }, err.message);
       captureError(err);
     }
-    return send(res, err.statusCode, err.message);
+    return send(res, err.statusCode, err.message, err.code);
   }
 
   const bodyError = parseBodyParserError(err);

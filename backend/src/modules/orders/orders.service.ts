@@ -57,6 +57,9 @@ export async function releaseStock(
   await syncSoldOutForTicketTypes(tx, sorted.map((it) => it.ticketTypeId));
 }
 
+// Unpaid orders hold tickets back from everyone else, so one person may have only a few open at a time.
+export const MAX_OPEN_ORDERS_PER_USER = 3;
+
 async function createOrderInternal(userId: string, input: CreateOrderInput) {
   const seatIds = [...new Set(input.seatIds)].sort();
 
@@ -67,6 +70,14 @@ async function createOrderInternal(userId: string, input: CreateOrderInput) {
     const orderItemsData: OrderItemData[] = [];
     const eventOfType = new Map<string, string>(); // which event each ticket type belongs to, for promo codes
     const now = new Date();
+
+    // One order at a time per person, so the open-order limit cannot be beaten by sending many requests at once.
+    // This lock is always taken first, and only ever against the same person's own orders, so it cannot deadlock with the event locks below.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))`;
+    const openOrders = await tx.order.count({ where: { userId, status: { in: ["PENDING", "RESERVED"] } } });
+    if (openOrders >= MAX_OPEN_ORDERS_PER_USER) {
+      throw ApiError.conflict(`You already have ${openOrders} unpaid orders. Pay for one or cancel it first.`);
+    }
 
     // 1. Merge duplicate lines so the same ticket can't be split to dodge group limits.
     const merged = new Map<string, number>();

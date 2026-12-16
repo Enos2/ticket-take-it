@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: backend/src/middleware/auth.middleware.ts
-// PURPOSE: JWT Authentication, Role Guard and verified-email guard.
+// PURPOSE: JWT Authentication, Role Guard, verified-email guard and the admin two-factor rule.
 // ==========================================
 import { Request, Response, NextFunction } from "express";
 import { Role } from "@prisma/client";
@@ -17,6 +17,9 @@ declare global {
     }
   }
 }
+
+// What an admin without two-factor may still reach, so they can set it up: signing in and out, two-factor and password settings, and their own profile.
+const ADMIN_SETUP_PATHS = /^\/api\/v1\/(auth\/|users\/me$)/;
 
 export async function authenticate(req: Request, _res: Response, next: NextFunction) {
   const header = req.headers.authorization;
@@ -39,11 +42,16 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
     // and deactivated accounts are blocked without waiting for the token to expire.
     const user = await prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, email: true, role: true, isActive: true, emailVerified: true },
+      select: { id: true, email: true, role: true, isActive: true, emailVerified: true, twoFactorEnabled: true },
     });
 
     if (!user || !user.isActive) {
       return next(ApiError.unauthorized("Account not found or disabled"));
+    }
+
+    if (env.REQUIRE_ADMIN_2FA && user.role === "ADMIN" && !user.twoFactorEnabled) {
+      const path = req.originalUrl.split("?")[0].replace(/\/+$/, "");
+      if (!ADMIN_SETUP_PATHS.test(path)) return next(ApiError.twoFactorRequired());
     }
 
     req.user = { sub: user.id, email: user.email, role: user.role };

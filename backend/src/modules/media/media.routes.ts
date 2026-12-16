@@ -4,6 +4,7 @@
 // ==========================================
 import { Router } from "express";
 import { authenticate, authorize } from "../../middleware/auth.middleware";
+import { galleryWriteLimiter } from "../../middleware/rateLimit.middleware";
 import { validate } from "../../middleware/validate.middleware";
 import { addMediaSchema, reorderMediaSchema } from "./media.schema";
 import * as controller from "./media.controller";
@@ -17,9 +18,9 @@ router.get("/", controller.listPublic);
 
 // Seller / admin. "/manage" and "/order" must stay above "/:mediaId".
 router.get("/manage", ...manage, controller.listManaged);
-router.put("/order", ...manage, validate(reorderMediaSchema), controller.reorder);
-router.post("/", ...manage, validate(addMediaSchema), controller.add);
-router.delete("/:mediaId", ...manage, controller.remove);
+router.put("/order", ...manage, galleryWriteLimiter, validate(reorderMediaSchema), controller.reorder);
+router.post("/", ...manage, galleryWriteLimiter, validate(addMediaSchema), controller.add);
+router.delete("/:mediaId", ...manage, galleryWriteLimiter, controller.remove);
 
 export default router;
 // ==========================================

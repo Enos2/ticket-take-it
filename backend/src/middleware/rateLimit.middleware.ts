@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: backend/src/middleware/rateLimit.middleware.ts
-// PURPOSE: Rate limiting protection.
+// PURPOSE: Rate limiting protection, including per-person limits on actions that can be abused.
 // ==========================================
 import rateLimit from "express-rate-limit";
 import { env } from "../config/env";
@@ -68,6 +68,31 @@ export const transferLimiter = rateLimit({
   skip: () => isTest,
   message: { success: false, message: "You are sending tickets too quickly. Please try again later." },
 });
+
+// ---- per-person limits ----
+// These sit after authenticate, so each signed-in person has their own allowance and one shared address (a school, an office) cannot use it up for others.
+// The automated tests skip them, except the ones that set ENABLE_RATE_LIMIT_TESTS to prove they work.
+const limitsOff = () => isTest && process.env.ENABLE_RATE_LIMIT_TESTS !== "true";
+
+const perPerson = (windowMs: number, max: number, message: string) =>
+  rateLimit({
+    ...base,
+    windowMs,
+    max,
+    keyGenerator: (req) => req.user?.sub ?? "anonymous",
+    skip: limitsOff,
+    message: { success: false, message },
+  });
+
+// A promo code can be guessed by trying many. A real buyer checks a code once or twice.
+export const promoCheckLimiter = perPerson(10 * 60 * 1000, 20, "Too many promo code attempts. Please wait a few minutes.");
+
+// Every order holds tickets back from other buyers until it is paid or expires.
+export const orderLimiter = perPerson(15 * 60 * 1000, 30, "You are placing orders too quickly. Please wait a few minutes.");
+
+export const reviewWriteLimiter = perPerson(60 * 60 * 1000, 30, "Too many review changes. Please try again later.");
+export const waitlistLimiter = perPerson(60 * 60 * 1000, 30, "Too many waitlist changes. Please try again later.");
+export const galleryWriteLimiter = perPerson(60 * 60 * 1000, 100, "Too many gallery changes. Please try again later.");
 // ==========================================
 // END OF FILE: backend/src/middleware/rateLimit.middleware.ts
 // ==========================================
