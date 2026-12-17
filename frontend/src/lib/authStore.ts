@@ -6,7 +6,7 @@ import { create } from "zustand";
 import { api, refreshSession } from "./api";
 import { queryClient } from "./queryClient";
 import { session } from "./session";
-import type { AuthResult, User } from "./types";
+import type { AuthResult, LoginResponse, User } from "./types";
 
 type Status = "loading" | "authenticated" | "anonymous";
 
@@ -18,11 +18,17 @@ export interface RegisterInput {
   acceptedTerms?: boolean;
 }
 
+// Signing in is done, or a code from the authenticator app is needed as a second step.
+export type LoginOutcome = { kind: "signed-in" } | { kind: "second-step"; challengeToken: string };
+
+export type SecondFactor = { code: string } | { recoveryCode: string };
+
 interface AuthState {
   user: User | null;
   status: Status;
   init: () => Promise<void>;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<LoginOutcome>;
+  completeTwoFactor: (challengeToken: string, factor: SecondFactor) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
   reloadUser: () => Promise<void>;
@@ -59,7 +65,17 @@ export const useAuth = create<AuthState>((set) => ({
   },
 
   async login(email, password) {
-    const result = await api.post<AuthResult>("/auth/login", { email, password }, { auth: false });
+    const result = await api.post<LoginResponse>("/auth/login", { email, password }, { auth: false });
+    if ("twoFactorRequired" in result) return { kind: "second-step", challengeToken: result.challengeToken };
+
+    session.setTokens(result.accessToken, result.refreshToken);
+    const user = await api.get<User>("/users/me");
+    set({ user, status: "authenticated" });
+    return { kind: "signed-in" };
+  },
+
+  async completeTwoFactor(challengeToken, factor) {
+    const result = await api.post<AuthResult>("/auth/login/2fa", { challengeToken, ...factor }, { auth: false });
     session.setTokens(result.accessToken, result.refreshToken);
     const user = await api.get<User>("/users/me");
     set({ user, status: "authenticated" });

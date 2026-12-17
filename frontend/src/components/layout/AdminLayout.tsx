@@ -1,13 +1,16 @@
 // ==========================================
 // FILE: frontend/src/components/layout/AdminLayout.tsx
-// PURPOSE: Frame for the admin area, with tabs that show how much work is waiting.
+// PURPOSE: Frame for the admin area, with tabs that show how much work is waiting. An admin without two-factor is sent to set it up first.
 // ==========================================
 import { useQuery } from "@tanstack/react-query";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { api } from "../../lib/api";
+import { useAuth } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
 import type { AdminStats } from "../../lib/adminTypes";
 import type { OwedProceeds } from "../../lib/resale";
+import Button from "../ui/Button";
+import Card from "../ui/Card";
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>
   cx(
@@ -25,10 +28,15 @@ function Count({ value }: { value: number | undefined }) {
 }
 
 export default function AdminLayout() {
+  const navigate = useNavigate();
+  // The server refuses the admin area until two-factor is on, so there is no point asking it for numbers before then.
+  const mustSetUpTwoFactor = useAuth((s) => s.user?.twoFactorRequired === true);
+
   const stats = useQuery({
     queryKey: ["admin-stats"],
     queryFn: () => api.get<AdminStats>("/admin/stats"),
     refetchInterval: 60_000,
+    enabled: !mustSetUpTwoFactor,
   });
 
   // How many resale sellers are waiting to be paid.
@@ -36,7 +44,26 @@ export default function AdminLayout() {
     queryKey: ["admin-resale-owed"],
     queryFn: () => api.get<OwedProceeds[]>("/resale/admin/owed"),
     refetchInterval: 60_000,
+    enabled: !mustSetUpTwoFactor,
   });
+
+  if (mustSetUpTwoFactor) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
+        <Card className="p-8">
+          <p className="text-sm font-semibold tracking-widest text-gold uppercase">Admin area</p>
+          <h1 className="mt-2 text-2xl font-extrabold text-fg">Turn on two-factor sign-in first</h1>
+          <p className="mt-3 text-sm text-muted">
+            Admin accounts can move money and change other people&apos;s accounts, so they need a second step when signing in. It takes about a minute with an authenticator app on
+            your phone, and you will get recovery codes in case you lose it.
+          </p>
+          <Button className="mt-6" onClick={() => navigate("/account/settings")}>
+            Set up two-factor sign-in
+          </Button>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">

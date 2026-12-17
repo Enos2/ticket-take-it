@@ -63,8 +63,33 @@ export const changePasswordSchema = z
     path: ["newPassword"],
   });
 
+// ---- two-factor and sessions ----
+
+const sixDigits = z.string().trim().regex(/^\d{6}$/, "Enter the 6 digit code from your app");
+const recoveryCode = z.string().trim().min(8).max(20);
+
+// A code from the app, or a recovery code. Exactly one.
+const secondFactorFields = { code: sixDigits.optional(), recoveryCode: recoveryCode.optional() };
+const exactlyOneFactor = (d: { code?: string; recoveryCode?: string }) => (d.code !== undefined) !== (d.recoveryCode !== undefined);
+const factorMessage = { message: "Send either a code from your app or a recovery code" };
+
+export const loginTwoFactorSchema = z
+  .object({ challengeToken: z.string().min(20).max(1000), ...secondFactorFields })
+  .refine(exactlyOneFactor, factorMessage);
+
+export const enableTwoFactorSchema = z.object({ code: sixDigits });
+
+export const confirmTwoFactorSchema = z
+  .object({ password: z.string().min(1).max(128), ...secondFactorFields })
+  .refine(exactlyOneFactor, factorMessage);
+
+export const sessionsListSchema = z.object({ refreshToken: z.string().min(10).max(256).optional() });
+export const revokeOthersSchema = z.object({ refreshToken: z.string().min(10).max(256) });
+export const sessionParamSchema = z.object({ sessionId: z.string().min(1).max(64) });
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type LoginTwoFactorInput = z.infer<typeof loginTwoFactorSchema>;
 // ==========================================
 // END OF FILE: backend/src/modules/auth/auth.schema.ts
 // ==========================================

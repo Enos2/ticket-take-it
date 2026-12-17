@@ -40,6 +40,31 @@ export function verifyAccessToken(token: string): AccessTokenPayload {
     role: decoded.role as Role,
   };
 }
+
+// ---- two-factor sign-in ----
+
+// After the password is right but before the code is entered. It proves only that step one passed, and it cannot be used as an access token:
+// it is signed with another secret and carries no email or role.
+const CHALLENGE_PURPOSE = "2fa-challenge";
+const CHALLENGE_MINUTES = 5;
+
+export function signChallengeToken(userId: string): string {
+  return jwt.sign({ sub: userId, purpose: CHALLENGE_PURPOSE }, env.JWT_REFRESH_SECRET, {
+    algorithm: ALGORITHM,
+    expiresIn: `${CHALLENGE_MINUTES}m`,
+  });
+}
+
+// Returns the user id, or null when the token is wrong, expired or for something else.
+export function verifyChallengeToken(token: string): string | null {
+  try {
+    const decoded = jwt.verify(token, env.JWT_REFRESH_SECRET, { algorithms: [ALGORITHM] });
+    if (typeof decoded === "string" || decoded.purpose !== CHALLENGE_PURPOSE || !decoded.sub) return null;
+    return decoded.sub;
+  } catch {
+    return null;
+  }
+}
 // ==========================================
 // END OF FILE: backend/src/utils/jwt.ts
 // ==========================================

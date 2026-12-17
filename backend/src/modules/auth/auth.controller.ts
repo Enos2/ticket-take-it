@@ -6,9 +6,12 @@ import { Request, Response, NextFunction } from "express";
 import * as authService from "./auth.service";
 import { ApiError } from "../../utils/ApiError";
 
+// Where the request came from, for the list of signed-in devices.
+export const sessionMeta = (req: Request) => ({ ip: req.ip, userAgent: req.get("user-agent") });
+
 export async function register(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = await authService.register(req.body);
+    const data = await authService.register(req.body, sessionMeta(req));
     res.status(201).json({ success: true, data });
   } catch (err) {
     next(err);
@@ -17,7 +20,7 @@ export async function register(req: Request, res: Response, next: NextFunction) 
 
 export async function login(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = await authService.login(req.body);
+    const data = await authService.login(req.body, sessionMeta(req));
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -26,7 +29,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
 
 export async function refresh(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = await authService.refresh(req.body.refreshToken);
+    const data = await authService.refresh(req.body.refreshToken, sessionMeta(req));
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -83,7 +86,7 @@ export async function resetPassword(req: Request, res: Response, next: NextFunct
 export async function changePassword(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw ApiError.unauthorized();
-    const data = await authService.changePassword(req.user.sub, req.body.currentPassword, req.body.newPassword);
+    const data = await authService.changePassword(req.user.sub, req.body.currentPassword, req.body.newPassword, sessionMeta(req));
     res.json({ success: true, data });
   } catch (err) {
     next(err);

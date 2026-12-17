@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/pages/user/Settings.tsx
-// PURPOSE: A person's own settings: profile, password and deleting the account.
+// PURPOSE: A person's own settings: profile, password, two-factor sign-in, signed-in devices and deleting the account.
 // ==========================================
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -10,7 +10,9 @@ import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
+import ActiveSessions from "../../components/ActiveSessions";
 import NotificationSettings from "../../components/NotificationSettings";
+import TwoFactorSettings from "../../components/TwoFactorSettings";
 import { Field, PasswordField } from "../../components/ui/Field";
 import { api, errorMessage } from "../../lib/api";
 import { useAuth } from "../../lib/authStore";
@@ -188,6 +190,10 @@ export default function Settings() {
           </Button>
         </form>
       </Card>
+
+      <TwoFactorSettings />
+
+      <ActiveSessions />
 
       <NotificationSettings />
 

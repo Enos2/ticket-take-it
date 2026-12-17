@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: backend/src/modules/auth/auth.service.ts
-// PURPOSE: Core login/register logic, email verification and password flows.
+// PURPOSE: Core login/register logic, sign-in lockout, two-factor sign-in, email verification and password flows.
 // ==========================================
 import { createHash, randomBytes } from "crypto";
 import { Prisma, Role } from "@prisma/client";
@@ -11,9 +11,18 @@ import { background } from "../../utils/background";
 import { sendEmail } from "../../utils/email";
 import { appLink, verifyEmailEmail, resetPasswordEmail } from "../../utils/emailTemplates";
 import { hashPassword, verifyPassword, verifyPasswordTimingSafe } from "../../utils/password";
-import { signAccessToken } from "../../utils/jwt";
+import { signAccessToken, signChallengeToken, verifyChallengeToken } from "../../utils/jwt";
+import { accountLockedEmail } from "../../utils/securityTemplates";
 import { createEmailToken, consumeEmailToken } from "./emailToken.service";
-import type { RegisterInput, LoginInput } from "./auth.schema";
+import { LOCK_MINUTES, afterFailure, isLocked } from "./security.rules";
+import { verifySecondFactor } from "./twoFactor.service";
+import type { RegisterInput, LoginInput, LoginTwoFactorInput } from "./auth.schema";
+
+// Where a sign-in came from, kept so people can see and sign out their devices.
+export interface SessionMeta {
+  ip?: string;
+  userAgent?: string;
+}
 
 interface TokenUser {
   id: string;
@@ -36,7 +45,7 @@ function publicUser(user: { id: string; email: string; fullName: string; role: R
   };
 }
 
-async function issueTokens(user: TokenUser, db: Prisma.TransactionClient = prisma) {
+async function issueTokens(user: TokenUser, db: Prisma.TransactionClient = prisma, meta: SessionMeta = {}) {
   const accessToken = signAccessToken({ sub: user.id, email: user.email, role: user.role });
   const refreshToken = randomBytes(48).toString("hex");
 
@@ -45,6 +54,8 @@ async function issueTokens(user: TokenUser, db: Prisma.TransactionClient = prism
       token: hashToken(refreshToken),
       userId: user.id,
       expiresAt: new Date(Date.now() + env.REFRESH_TOKEN_TTL_MS),
+      userAgent: meta.userAgent?.slice(0, 255) ?? null,
+      ip: meta.ip?.slice(0, 64) ?? null,
     },
   });
 
@@ -79,7 +90,7 @@ async function sendPasswordResetEmail(user: MailUser) {
 
 // ---------------------------------------------------------------- accounts
 
-export async function register(input: RegisterInput) {
+export async function register(input: RegisterInput, meta: SessionMeta = {}) {
   const email = normalizeEmail(input.email);
 
   const existing = await prisma.user.findUnique({ where: { email } });
@@ -104,25 +115,72 @@ export async function register(input: RegisterInput) {
     throw err;
   }
 
-  const tokens = await issueTokens(user);
+  const tokens = await issueTokens(user, prisma, meta);
   background(sendVerificationEmail(user), "verification email");
   return { user: publicUser(user), ...tokens };
 }
 
-export async function login(input: LoginInput) {
+// Counts one more wrong password or code. After a few in a row the account is locked for a while, and its owner is emailed.
+async function recordFailedLogin(user: { id: string; email: string; fullName: string; failedLoginCount: number; lastFailedLoginAt: Date | null }) {
+  const next = afterFailure(user, new Date());
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { failedLoginCount: next.failedLoginCount, lastFailedLoginAt: next.lastFailedLoginAt, lockedUntil: next.lockedUntil },
+  });
+  if (next.locked) background(sendEmail({ to: user.email, ...accountLockedEmail(user.fullName, LOCK_MINUTES) }), "account locked notice");
+}
+
+const clearFailures = (userId: string) =>
+  prisma.user.update({ where: { id: userId }, data: { failedLoginCount: 0, lastFailedLoginAt: null, lockedUntil: null } });
+
+export type LoginResult =
+  | { user: ReturnType<typeof publicUser>; accessToken: string; refreshToken: string }
+  | { twoFactorRequired: true; challengeToken: string };
+
+export async function login(input: LoginInput, meta: SessionMeta = {}): Promise<LoginResult> {
   const user = await prisma.user.findUnique({ where: { email: normalizeEmail(input.email) } });
 
   // Always runs a bcrypt compare, even for unknown emails, so timing doesn't reveal who is registered.
   const valid = await verifyPasswordTimingSafe(input.password, user?.passwordHash);
-  if (!user || !valid) throw ApiError.unauthorized("Invalid credentials");
+
+  // While locked, even the right password gets the same answer as a wrong one, so the lock cannot be used to find out who has an account.
+  if (user && isLocked(user.lockedUntil, new Date())) throw ApiError.unauthorized("Invalid credentials");
+
+  if (!user || !valid) {
+    if (user) await recordFailedLogin(user);
+    throw ApiError.unauthorized("Invalid credentials");
+  }
 
   if (!user.isActive) throw ApiError.forbidden("This account has been disabled");
 
-  const tokens = await issueTokens(user);
+  // The password is right, but the second step is still to come. The failure count is only cleared once that passes.
+  if (user.twoFactorEnabled) return { twoFactorRequired: true, challengeToken: signChallengeToken(user.id) };
+
+  if (user.failedLoginCount > 0 || user.lockedUntil) await clearFailures(user.id);
+  const tokens = await issueTokens(user, prisma, meta);
   return { user: publicUser(user), ...tokens };
 }
 
-export async function refresh(refreshToken: string) {
+// Step two of signing in with two-factor: the challenge from step one, and a code from the app or a recovery code.
+export async function loginWithSecondFactor(input: LoginTwoFactorInput, meta: SessionMeta = {}) {
+  const userId = verifyChallengeToken(input.challengeToken);
+  if (!userId) throw ApiError.unauthorized("This sign-in has expired. Please start again");
+
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user || !user.isActive || !user.twoFactorEnabled) throw ApiError.unauthorized("This sign-in has expired. Please start again");
+  if (isLocked(user.lockedUntil, new Date())) throw ApiError.unauthorized("Invalid code");
+
+  if (!(await verifySecondFactor(user, { code: input.code, recoveryCode: input.recoveryCode }))) {
+    await recordFailedLogin(user);
+    throw ApiError.unauthorized("Invalid code");
+  }
+
+  await clearFailures(user.id);
+  const tokens = await issueTokens(user, prisma, meta);
+  return { user: publicUser(user), ...tokens };
+}
+
+export async function refresh(refreshToken: string, meta: SessionMeta = {}) {
   const record = await prisma.refreshToken.findUnique({
     where: { token: hashToken(refreshToken) },
     include: { user: true },
@@ -149,7 +207,7 @@ export async function refresh(refreshToken: string) {
     });
     if (rotated.count === 0) throw ApiError.unauthorized("Invalid refresh token");
 
-    const tokens = await issueTokens(record.user, tx);
+    const tokens = await issueTokens(record.user, tx, meta);
     return { user: publicUser(record.user), ...tokens };
   });
 }
@@ -203,7 +261,7 @@ export async function resetPassword(rawToken: string, newPassword: string) {
     if (!user?.isActive) throw ApiError.badRequest("This link is invalid or has expired");
 
     const now = new Date();
-    await tx.user.update({ where: { id: userId }, data: { passwordHash } });
+    await tx.user.update({ where: { id: userId }, data: { passwordHash, failedLoginCount: 0, lastFailedLoginAt: null, lockedUntil: null } });
 
     // Everyone signed in with the old password is signed out, and any other reset links die.
     await tx.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } });
@@ -214,7 +272,7 @@ export async function resetPassword(rawToken: string, newPassword: string) {
   });
 }
 
-export async function changePassword(userId: string, currentPassword: string, newPassword: string) {
+export async function changePassword(userId: string, currentPassword: string, newPassword: string, meta: SessionMeta = {}) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user || !user.isActive) throw ApiError.unauthorized("Account not found or disabled");
 
@@ -231,7 +289,7 @@ export async function changePassword(userId: string, currentPassword: string, ne
     // Every other device is signed out. This one gets fresh tokens.
     await tx.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
 
-    const tokens = await issueTokens(user, tx);
+    const tokens = await issueTokens(user, tx, meta);
     return { user: publicUser(user), ...tokens };
   });
 }
