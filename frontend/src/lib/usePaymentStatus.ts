@@ -13,11 +13,14 @@ const POLL_MS = 3_000;
 export function usePaymentStatus(orderId: string | undefined, enabled: boolean, maxMs = 10 * 60_000) {
   const [timedOut, setTimedOut] = useState(false);
 
+  // The clock starts when checking starts. Stopping, or checking a different order, clears it.
   useEffect(() => {
-    setTimedOut(false);
     if (!enabled || !orderId) return;
     const id = window.setTimeout(() => setTimedOut(true), maxMs);
-    return () => window.clearTimeout(id);
+    return () => {
+      window.clearTimeout(id);
+      setTimedOut(false);
+    };
   }, [orderId, enabled, maxMs]);
 
   const query = useQuery({

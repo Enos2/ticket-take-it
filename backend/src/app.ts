@@ -7,6 +7,7 @@ import cors from "cors";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
 import { env } from "./config/env";
+import { prisma } from "./config/database";
 import { logger } from "./utils/logger";
 import { generalLimiter } from "./middleware/rateLimit.middleware";
 import { notFoundHandler, errorHandler } from "./middleware/error.middleware";
@@ -29,6 +30,18 @@ app.use(cors({ origin: allowedOrigins, credentials: true }));
 // Health check sits before logging and rate limiting so uptime pings
 // don't flood the logs or use up the request limit.
 app.get("/health", (_req, res) => res.json({ success: true, status: "API is healthy" }));
+
+// Readiness also checks the database. Point uptime monitoring at this one, and the host's restart check at /health,
+// so a short database problem does not make the host restart a server that is otherwise fine.
+app.get("/ready", async (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ success: true, status: "ready" });
+  } catch {
+    res.status(503).json({ success: false, status: "database unavailable" });
+  }
+});
 
 // The M-Pesa callback URL carries a secret. Never write it to the logs.
 const hideCallbackSecret = (url = "") => url.replace(/(\/callbacks\/[^/]+\/)[^/?#]+/, "$1[redacted]");

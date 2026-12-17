@@ -14,6 +14,7 @@ import EmptyState from "../../components/ui/EmptyState";
 import { PageSpinner } from "../../components/ui/Spinner";
 import { buttonClasses } from "../../components/ui/styles";
 import { api, errorMessage } from "../../lib/api";
+import { useNow } from "../../lib/useNow";
 import { formatDateTime } from "../../lib/format";
 import { seatLabel } from "../../lib/seating";
 import { useTitle } from "../../lib/useTitle";
@@ -71,6 +72,7 @@ function GroupSection({ group, lookups }: { group: Group; lookups: Lookups }) {
               ticketName={ticket.ticketType.name}
               eventTitle={event.title}
               startsAt={event.startsAt}
+              endsAt={event.endsAt}
               venue={`${event.venue}, ${event.city}`}
               seat={ticket.seat ? seatLabel(ticket.seat) : undefined}
               orderReference={ticket.order.reference}
@@ -100,6 +102,7 @@ function GroupSection({ group, lookups }: { group: Group; lookups: Lookups }) {
 
 export default function MyTickets() {
   useTitle("My tickets");
+  const now = useNow(); // so a ticket moves to "past" when its event ends, without reading the clock while drawing
 
   const query = useQuery({
     queryKey: ["my-tickets"],
@@ -166,7 +169,6 @@ export default function MyTickets() {
     );
   }
 
-  const now = Date.now();
   const isCurrent = (t: TransferableTicket) =>
     t.status !== "VOID" && t.event.status !== "CANCELLED" && new Date(t.event.endsAt).getTime() >= now;
 

@@ -2,7 +2,7 @@
 // FILE: frontend/src/pages/user/Scan.tsx
 // PURPOSE: The scanner for anyone on a door team (and organisers): pick an event and gate, then scan tickets.
 // ==========================================
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Activity } from "lucide-react";
@@ -19,21 +19,20 @@ export default function Scan() {
   useTitle("Scan tickets");
 
   const events = useQuery({ queryKey: ["door-events"], queryFn: doorApi.events });
-  const [eventId, setEventId] = useState("");
-  const [gate, setGate] = useState("");
+  // What the person picked. Until they pick, the first event and its first gate are used.
+  const [pickedEventId, setPickedEventId] = useState("");
+  const [pickedGate, setPickedGate] = useState<string | null>(null);
 
   const list = events.data ?? [];
+  const eventId = pickedEventId || list[0]?.id || "";
   const event = list.find((e) => e.id === eventId);
+  const gate = pickedGate ?? event?.gates[0] ?? "";
 
-  // Start on the first event.
-  useEffect(() => {
-    if (!eventId && list.length > 0) setEventId(list[0].id);
-  }, [list, eventId]);
-
-  // Start on the first gate of whichever event is chosen.
-  useEffect(() => {
-    setGate(event?.gates[0] ?? "");
-  }, [event?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A different event has different gates, so the gate choice starts again.
+  const pickEvent = (id: string) => {
+    setPickedEventId(id);
+    setPickedGate(null);
+  };
 
   if (events.isLoading) return <p className="p-6 text-sm text-muted">Loading...</p>;
   if (events.isError) return <div className="mx-auto max-w-md p-4"><Alert>{errorMessage(events.error)}</Alert></div>;
@@ -58,7 +57,7 @@ export default function Scan() {
       <Card className="space-y-4 p-4">
         <label className="block text-xs font-semibold uppercase tracking-wide text-muted">
           Event
-          <select value={eventId} onChange={(e) => setEventId(e.target.value)} className={selectClass}>
+          <select value={eventId} onChange={(e) => pickEvent(e.target.value)} className={selectClass}>
             {list.map((ev) => (
               <option key={ev.id} value={ev.id}>
                 {ev.title}
@@ -71,7 +70,7 @@ export default function Scan() {
         {event && event.gates.length > 0 ? (
           <label className="block text-xs font-semibold uppercase tracking-wide text-muted">
             Gate
-            <select value={gate} onChange={(e) => setGate(e.target.value)} className={selectClass}>
+            <select value={gate} onChange={(e) => setPickedGate(e.target.value)} className={selectClass}>
               {event.gates.map((g) => (
                 <option key={g} value={g}>
                   {g}

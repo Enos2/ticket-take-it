@@ -2,7 +2,7 @@
 // FILE: frontend/src/pages/seller/EventDoor.tsx
 // PURPOSE: Door setup for one event: name the gates and choose which door staff work the event and where.
 // ==========================================
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -27,16 +27,13 @@ export default function EventDoor() {
   const config = useQuery({ queryKey: key, queryFn: () => doorApi.eventDoor(id), enabled: !!id });
   const team = useQuery({ queryKey: ["door-team"], queryFn: doorApi.team });
 
-  const [gates, setGates] = useState<string[]>([]);
+  // The gate list being edited. Empty until the organiser changes something, so the list shows what the server has.
+  const [edited, setGates] = useState<string[] | null>(null);
+  const gates = edited ?? config.data?.gates ?? [];
   const [newGate, setNewGate] = useState("");
   const [staffId, setStaffId] = useState("");
   const [staffGate, setStaffGate] = useState("");
   const [error, setError] = useState<string | null>(null);
-
-  // Start the editable gate list from what the server has.
-  useEffect(() => {
-    if (config.data) setGates(config.data.gates);
-  }, [config.data]);
 
   const refresh = () => void qc.invalidateQueries({ queryKey: key });
   const fail = (err: unknown) => setError(errorMessage(err));
@@ -44,9 +41,10 @@ export default function EventDoor() {
   // ---- gates ----
   const saveGates = useMutation({
     mutationFn: () => doorApi.saveGates(id, gates),
-    onSuccess: () => {
+    onSuccess: async () => {
       setError(null);
-      refresh();
+      await qc.invalidateQueries({ queryKey: key }); // waits for the saved list to arrive, so the screen never flashes the old one
+      setGates(null);
     },
     onError: fail,
   });

@@ -64,12 +64,12 @@ export default function Checkout() {
 
   // The prompt has been on the phone for a while: tell the customer what their options are.
   useEffect(() => {
-    if (!waiting) {
-      setSlow(false);
-      return;
-    }
+    if (!waiting) return;
     const id = window.setTimeout(() => setSlow(true), 90_000);
-    return () => window.clearTimeout(id);
+    return () => {
+      window.clearTimeout(id);
+      setSlow(false);
+    };
   }, [waiting]);
 
   // Paid: go to the tickets.
@@ -82,13 +82,12 @@ export default function Checkout() {
   }, [progress.data?.paid, orderId, navigate, queryClient]);
 
   // The customer cancelled the prompt, entered a wrong PIN, and so on.
-  useEffect(() => {
-    const reason = progress.data?.failureReason;
-    if (waiting && reason) {
-      setWaiting(false);
-      setError(reason);
-    }
-  }, [progress.data?.failureReason, waiting]);
+  // Done while drawing, not in an effect: the condition turns false straight away, so it runs once.
+  const failureReason = progress.data?.failureReason;
+  if (waiting && failureReason) {
+    setWaiting(false);
+    setError(failureReason);
+  }
 
   const pay = useMutation({
     mutationFn: (provider: Provider) =>

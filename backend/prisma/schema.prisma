@@ -176,6 +176,13 @@ model User {
   notifyReminders Boolean      @default(true)
   notifyNewEvents Boolean      @default(true)
   isActive      Boolean        @default(true)
+  failedLoginCount  Int          @default(0) // wrong passwords or codes in a row. Resets after a good sign-in
+  lastFailedLoginAt DateTime?
+  lockedUntil       DateTime? // sign-in is refused until this time
+  twoFactorEnabled  Boolean      @default(false)
+  twoFactorSecret   String? // the authenticator secret, encrypted. Set while setup is pending and after it is on
+  twoFactorLastStep Int? // the last 30 second step accepted, so one code cannot be used twice
+  recoveryCodes     RecoveryCode[]
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   sellerProfile SellerProfile?
@@ -201,6 +208,8 @@ model RefreshToken {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   revokedAt DateTime?
+  userAgent String? // the browser or app that signed in, for the list of devices
+  ip        String?
   createdAt DateTime  @default(now())
 
   @@index([userId])
@@ -765,6 +774,18 @@ model EventMedia {
   createdAt     DateTime  @default(now())
 
   @@index([eventId, sortOrder])
+}
+
+// One-time codes for when the authenticator app is not at hand. Only a hash is kept.
+model RecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, codeHash])
 }
 // ==========================================
 // END OF FILE: backend/prisma/schema.prisma

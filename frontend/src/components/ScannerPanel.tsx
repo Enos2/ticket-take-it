@@ -102,7 +102,6 @@ export default function ScannerPanel({ eventId, gate }: Props) {
       if (started) stop();
     };
     // The camera starts once. Current values come through the refs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function onManual(e: FormEvent) {

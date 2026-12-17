@@ -18,6 +18,7 @@ import { formatDate, formatDateTime } from "../../lib/format";
 import type { Earnings, LedgerRow, PayoutRow } from "../../lib/financeTypes";
 import { useAdminList } from "../../lib/useAdminList";
 import { useTitle } from "../../lib/useTitle";
+import { useNow } from "../../lib/useNow";
 
 function Stat({ icon: Icon, label, value, hint }: { icon: typeof Wallet; label: string; value: ReactNode; hint?: string }) {
   return (
@@ -40,6 +41,7 @@ export default function SellerEarnings() {
     queryFn: () => api.get<Earnings>("/finance/earnings"),
     refetchInterval: 60_000,
   });
+  const now = useNow(); // for the "on hold" marker, without reading the clock while drawing
   const ledger = useAdminList<LedgerRow>("seller-ledger", "/finance/ledger", {}, 20);
   const payouts = useAdminList<PayoutRow>("seller-payouts", "/finance/payouts", {}, 10);
 
@@ -145,7 +147,7 @@ export default function SellerEarnings() {
               </thead>
               <tbody>
                 {ledger.items.map((row) => {
-                  const onHold = row.type !== "PAYOUT" && new Date(row.availableAt).getTime() > Date.now();
+                  const onHold = row.type !== "PAYOUT" && new Date(row.availableAt).getTime() > now;
                   return (
                     <tr key={row.id} className="border-b border-line last:border-0">
                       <td className="px-5 py-3 text-muted">{formatDateTime(row.createdAt)}</td>
