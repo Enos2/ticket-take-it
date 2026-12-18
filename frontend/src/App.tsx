@@ -52,6 +52,7 @@ const EventRefunds = lazy(() => import("./pages/seller/EventRefunds"));
 const EventPromos = lazy(() => import("./pages/seller/EventPromos"));
 const EventWaitlist = lazy(() => import("./pages/seller/EventWaitlist"));
 const EventGallery = lazy(() => import("./pages/seller/EventGallery"));
+const EventSales = lazy(() => import("./pages/seller/EventSales"));
 const EventEdit = lazy(() => import("./pages/seller/EventEdit"));
 const EventAttendees = lazy(() => import("./pages/seller/EventAttendees"));
 const Scan = lazy(() => import("./pages/user/Scan"));
@@ -143,6 +144,7 @@ export default function App() {
                 <Route path="promos" element={<EventPromos />} />
                 <Route path="waitlist" element={<EventWaitlist />} />
                 <Route path="gallery" element={<EventGallery />} />
+                <Route path="sales" element={<EventSales />} />
                 <Route path="details" element={<EventEdit />} />
                 <Route path="attendees" element={<EventAttendees />} />
                 <Route path="door" element={<EventDoor />} />

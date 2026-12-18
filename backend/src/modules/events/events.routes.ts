@@ -19,6 +19,7 @@ import promoRoutes from "../promos/promo.routes";
 import waitlistRoutes from "../waitlist/waitlist.routes";
 import reviewRoutes from "../reviews/reviews.routes";
 import mediaRoutes from "../media/media.routes";
+import analyticsRoutes from "../analytics/analytics.routes";
 import { recommended } from "../recommendations/recommendations.controller";
 
 const router = Router();
@@ -58,6 +59,9 @@ router.use("/:eventId/reviews", reviewRoutes);
 
 // Nested route: /events/:eventId/media (the photo and video gallery)
 router.use("/:eventId/media", mediaRoutes);
+
+// Nested route: /events/:eventId/analytics (sales numbers for the organiser)
+router.use("/:eventId/analytics", analyticsRoutes);
 
 router.get("/:slug/similar", discovery.similar);
 router.get("/:slug", discovery.detail);
