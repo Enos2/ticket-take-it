@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: backend/src/modules/orders/orders.service.ts
-// PURPOSE: Core purchase logic. Enforces Early-Bird/Group rules, event capacity, held-back tickets, seat holds and promo codes, and prevents overselling.
+// PURPOSE: Core purchase logic. Enforces Early-Bird/Group rules, event capacity, held-back tickets, seat holds and promo codes, keeps the VAT of each line, and prevents overselling.
 // ==========================================
 import { randomBytes } from "crypto";
 import { Prisma, Role } from "@prisma/client";
@@ -19,6 +19,7 @@ import {
 import { holdSeats, releaseOrderSeats } from "../seating/seatHolds";
 import { redeemPromo, releasePromoUse } from "../promos/promo.service";
 import { completeWaitlistSafely } from "../waitlist/waitlist.service";
+import { vatInside } from "../tax/tax.rules";
 import { CreateOrderInput } from "./orders.schema";
 import { issueTicketsForOrder } from "./fulfillment.service";
 
@@ -30,6 +31,8 @@ interface OrderItemData {
   quantity: number;
   unitPriceCents: number;
   subtotalCents: number;
+  vatBps: number; // the organiser's VAT rate when the order was placed, or 0
+  vatCents: number; // the VAT that is inside subtotalCents
 }
 
 // The seat a ticket sits in, for the ticket list and the order page.
@@ -69,6 +72,7 @@ async function createOrderInternal(userId: string, input: CreateOrderInput) {
     let currency: string | null = null;
     const orderItemsData: OrderItemData[] = [];
     const eventOfType = new Map<string, string>(); // which event each ticket type belongs to, for promo codes
+    const sellerVat = new Map<string, { registered: boolean; rateBps: number }>(); // each ticket type's organiser VAT settings
     const now = new Date();
 
     // One order at a time per person, so the open-order limit cannot be beaten by sending many requests at once.
@@ -121,7 +125,7 @@ async function createOrderInternal(userId: string, input: CreateOrderInput) {
     for (const item of items) {
       const ticket = await tx.ticketType.findUnique({
         where: { id: item.ticketTypeId },
-        include: { event: { include: { seller: { select: { status: true } } } } },
+        include: { event: { include: { seller: { select: { status: true, vatRegistered: true, vatRateBps: true } } } } },
       });
 
       if (!ticket) throw ApiError.notFound(`Ticket type ${item.ticketTypeId} not found`);
@@ -193,12 +197,15 @@ async function createOrderInternal(userId: string, input: CreateOrderInput) {
       const subtotalCents = ticket.priceCents * item.quantity;
       totalCents += subtotalCents;
       eventOfType.set(ticket.id, ticket.eventId);
+      sellerVat.set(ticket.id, { registered: ticket.event.seller.vatRegistered, rateBps: ticket.event.seller.vatRateBps });
 
       orderItemsData.push({
         ticketTypeId: ticket.id,
         quantity: item.quantity,
         unitPriceCents: ticket.priceCents,
         subtotalCents,
+        vatBps: 0,
+        vatCents: 0,
       });
     }
 
@@ -226,6 +233,14 @@ async function createOrderInternal(userId: string, input: CreateOrderInput) {
         const off = redeemed.byType.get(d.ticketTypeId) ?? 0;
         d.subtotalCents -= off;
       }
+    }
+
+    // The VAT inside each line, worked out on what is really paid (after any promo code) and kept with the order,
+    // so a later change to the organiser's VAT settings never changes an old receipt or report.
+    for (const d of orderItemsData) {
+      const vat = sellerVat.get(d.ticketTypeId);
+      d.vatBps = vat?.registered ? vat.rateBps : 0;
+      d.vatCents = vatInside(d.subtotalCents, d.vatBps);
     }
 
     // Free orders skip payment: they are paid immediately and tickets are issued now.

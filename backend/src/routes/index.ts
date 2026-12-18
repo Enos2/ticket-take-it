@@ -24,6 +24,7 @@ import systemRoutes from "../modules/system/system.routes";
 import receiptsRoutes from "../modules/orders/receipts.routes";
 import engagementRoutes from "../modules/engagement/engagement.routes";
 import organizersRoutes from "../modules/engagement/organizers.routes";
+import taxRoutes from "../modules/tax/tax.routes";
 
 const router = Router();
 
@@ -46,6 +47,7 @@ router.use("/system", systemRoutes);
 router.use("/receipts", receiptsRoutes);
 router.use("/engagement", engagementRoutes);
 router.use("/organizers", organizersRoutes);
+router.use("/tax", taxRoutes);
 
 export default router;
 

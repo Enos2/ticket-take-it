@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: backend/src/modules/orders/receipt.service.ts
-// PURPOSE: The data for an itemised receipt of a paid order.
+// PURPOSE: The data for an itemised receipt of a paid order, with the VAT inside each line when the organiser charges it.
 // ==========================================
 import { Role } from "@prisma/client";
 import { prisma } from "../../config/database";
@@ -20,7 +20,7 @@ export async function getReceipt(userId: string, role: Role, orderId: string) {
           ticketType: {
             select: {
               name: true,
-              event: { select: { title: true, startsAt: true, venue: true, city: true, seller: { select: { businessName: true } } } },
+              event: { select: { title: true, startsAt: true, venue: true, city: true, seller: { select: { businessName: true, kraPin: true } } } },
             },
           },
         },
@@ -55,6 +55,7 @@ export async function getReceipt(userId: string, role: Role, orderId: string) {
     currency: order.currency,
     totalCents: order.totalCents,
     discountCents: order.discountCents,
+    vatCents: order.items.reduce((sum, item) => sum + item.vatCents, 0), // already inside totalCents
     createdAt: order.createdAt,
     paidAt: order.paidAt,
     refundedAt: order.refundedAt,
@@ -65,6 +66,10 @@ export async function getReceipt(userId: string, role: Role, orderId: string) {
       venue: item.ticketType.event.venue,
       city: item.ticketType.event.city,
       organizer: item.ticketType.event.seller.businessName,
+      // Only shown when VAT was charged on the line.
+      organizerPin: item.vatBps > 0 ? item.ticketType.event.seller.kraPin : null,
+      vatBps: item.vatBps,
+      vatCents: item.vatCents,
       ticketName: item.ticketType.name,
       quantity: item.quantity,
       unitPriceCents: item.unitPriceCents,
