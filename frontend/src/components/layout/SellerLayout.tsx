@@ -101,7 +101,7 @@ export default function SellerLayout() {
         <h1 className="mt-1 text-3xl font-extrabold text-fg">{profile.businessName}</h1>
       </header>
 
-      <nav className="mb-8 flex gap-6 border-b border-line" aria-label="Seller">
+      <nav className="mb-8 flex gap-6 overflow-x-auto border-b border-line" aria-label="Seller">
         <NavLink to="/seller" end className={tabClass}>
           My events
         </NavLink>
@@ -110,6 +110,9 @@ export default function SellerLayout() {
         </NavLink>
         <NavLink to="/seller/earnings" className={tabClass}>
           Earnings
+        </NavLink>
+        <NavLink to="/seller/tax" className={tabClass}>
+          Tax
         </NavLink>
         <NavLink to="/seller/door" className={tabClass}>
           Door team

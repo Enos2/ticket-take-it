@@ -61,6 +61,7 @@ const DoorTeam = lazy(() => import("./pages/seller/DoorTeam"));
 const EventDoor = lazy(() => import("./pages/seller/EventDoor"));
 const SellerOrders = lazy(() => import("./pages/seller/SellerOrders"));
 const SellerEarnings = lazy(() => import("./pages/seller/SellerEarnings"));
+const SellerTax = lazy(() => import("./pages/seller/SellerTax"));
 
 const AdminOverview = lazy(() => import("./pages/admin/AdminOverview"));
 const AdminSellers = lazy(() => import("./pages/admin/AdminSellers"));
@@ -133,6 +134,7 @@ export default function App() {
               <Route path="door" element={<DoorTeam />} />
               <Route path="orders" element={<SellerOrders />} />
               <Route path="earnings" element={<SellerEarnings />} />
+              <Route path="tax" element={<SellerTax />} />
               <Route path="events/new" element={<CreateEvent />} />
               <Route path="events/:eventId" element={<EventManage />}>
                 <Route index element={<EventOverview />} />

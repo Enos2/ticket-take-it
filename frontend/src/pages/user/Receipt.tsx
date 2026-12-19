@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/pages/user/Receipt.tsx
-// PURPOSE: An itemised receipt for a paid order, ready to print or save as a PDF.
+// PURPOSE: An itemised receipt for a paid order, with the VAT where the organiser charges it, ready to print or save as a PDF.
 // ==========================================
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
@@ -111,7 +111,15 @@ export default function Receipt() {
                   <span className="block text-xs text-muted">
                     {formatDateTime(line.eventStartsAt)} · {line.venue}, {line.city}
                   </span>
-                  <span className="block text-xs text-muted">Organiser: {line.organizer}</span>
+                  <span className="block text-xs text-muted">
+                    Organiser: {line.organizer}
+                    {line.organizerPin ? ` · KRA PIN ${line.organizerPin}` : ""}
+                  </span>
+                  {line.vatCents > 0 ? (
+                    <span className="block text-xs text-muted">
+                      Includes VAT at {line.vatBps / 100}%: {formatMoney(line.vatCents, r.currency)}
+                    </span>
+                  ) : null}
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums text-fg">{line.quantity}</td>
                 <td className="px-4 py-3 text-right tabular-nums text-muted">{formatMoney(line.unitPriceCents, r.currency)}</td>
@@ -134,6 +142,14 @@ export default function Receipt() {
               </td>
               <td className="pt-5 text-right text-xl font-extrabold tabular-nums text-fg">{formatMoney(r.totalCents, r.currency)}</td>
             </tr>
+            {r.vatCents > 0 ? (
+              <tr>
+                <td colSpan={3} className="pt-1 text-right text-xs text-muted">
+                  Total includes VAT of
+                </td>
+                <td className="pt-1 text-right text-xs tabular-nums text-muted">{formatMoney(r.vatCents, r.currency)}</td>
+              </tr>
+            ) : null}
           </tfoot>
         </table>
 

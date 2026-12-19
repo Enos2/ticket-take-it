@@ -62,6 +62,9 @@ export interface ReceiptLine {
   venue: string;
   city: string;
   organizer: string;
+  organizerPin: string | null; // the organiser's KRA PIN, only when VAT was charged on this line
+  vatBps: number; // the VAT rate in basis points, or 0
+  vatCents: number; // the VAT already inside subtotalCents
   ticketName: string;
   quantity: number;
   unitPriceCents: number;
@@ -74,6 +77,7 @@ export interface ReceiptData {
   currency: string;
   totalCents: number;
   discountCents: number;
+  vatCents: number; // the VAT already inside totalCents
   createdAt: string;
   paidAt: string | null;
   refundedAt: string | null;
