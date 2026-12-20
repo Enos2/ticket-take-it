@@ -1,4 +1,5 @@
 // ==========================================
+// NOTE IN THE NEW LOOK THERE MUST BE SEPERATION OF THEMS
 // FILE: frontend/src/pages/user/MyResale.tsx
 // PURPOSE: Tickets the signed-in person put up for resale: what is for sale, what sold and what they will receive.
 // ==========================================

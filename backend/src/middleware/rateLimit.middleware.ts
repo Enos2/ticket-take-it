@@ -93,6 +93,8 @@ export const orderLimiter = perPerson(15 * 60 * 1000, 30, "You are placing order
 export const reviewWriteLimiter = perPerson(60 * 60 * 1000, 30, "Too many review changes. Please try again later.");
 export const waitlistLimiter = perPerson(60 * 60 * 1000, 30, "Too many waitlist changes. Please try again later.");
 export const galleryWriteLimiter = perPerson(60 * 60 * 1000, 100, "Too many gallery changes. Please try again later.");
+// Includes test sends, which email only the organiser. The daily cap on real messages is enforced per event.
+export const messageLimiter = perPerson(60 * 60 * 1000, 20, "Too many messages. Please try again later.");
 // ==========================================
 // END OF FILE: backend/src/middleware/rateLimit.middleware.ts
 // ==========================================

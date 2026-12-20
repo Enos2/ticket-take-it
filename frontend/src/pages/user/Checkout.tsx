@@ -1,4 +1,5 @@
 // ==========================================
+//  NOTE CHANGE THE DESIGHN OF THE FRONT END TO A MORDAN LOOK
 // FILE: frontend/src/pages/user/Checkout.tsx
 // PURPOSE: Pay for a held order with Paystack (card or mobile money), a card through Stripe, or an M-Pesa prompt.
 // ==========================================

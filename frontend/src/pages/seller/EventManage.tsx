@@ -267,6 +267,9 @@ export default function EventManage() {
         <NavLink to={`/seller/events/${event.id}/refunds`} className={tabClass}>
           Refunds
         </NavLink>
+        <NavLink to={`/seller/events/${event.id}/messages`} className={tabClass}>
+          Messages
+        </NavLink>
         <NavLink to={`/seller/events/${event.id}/promos`} className={tabClass}>
           Promo codes
         </NavLink>

@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/pages/user/Settings.tsx
-// PURPOSE: A person's own settings: profile, password, two-factor sign-in, signed-in devices and deleting the account.
+// PURPOSE: A person's own settings: profile, password, two-factor sign-in, signed-in devices, a copy of their data and deleting the account.
 // ==========================================
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -11,6 +11,7 @@ import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import ActiveSessions from "../../components/ActiveSessions";
+import DataExport from "../../components/DataExport";
 import NotificationSettings from "../../components/NotificationSettings";
 import TwoFactorSettings from "../../components/TwoFactorSettings";
 import { Field, PasswordField } from "../../components/ui/Field";
@@ -196,6 +197,8 @@ export default function Settings() {
       <ActiveSessions />
 
       <NotificationSettings />
+
+      <DataExport />
 
       <Card className="border-brand/40 p-6">
         <h2 className="text-lg font-bold text-fg">Delete your account</h2>

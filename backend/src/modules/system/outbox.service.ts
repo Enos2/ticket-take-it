@@ -20,7 +20,7 @@ export async function processEmailOutbox(): Promise<number> {
   const due = await prisma.emailOutbox.findMany({
     where: { status: "PENDING", nextAttemptAt: { lte: now } },
     orderBy: { nextAttemptAt: "asc" },
-    take: 20,
+    take: 50, // about 30 seconds of sending, so a run finishes inside the one-minute gap and a large message to ticket holders is delivered in minutes
   });
 
   let sent = 0;

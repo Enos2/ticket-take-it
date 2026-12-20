@@ -20,6 +20,7 @@ import waitlistRoutes from "../waitlist/waitlist.routes";
 import reviewRoutes from "../reviews/reviews.routes";
 import mediaRoutes from "../media/media.routes";
 import analyticsRoutes from "../analytics/analytics.routes";
+import messageRoutes from "../messages/messages.routes";
 import { recommended } from "../recommendations/recommendations.controller";
 
 const router = Router();
@@ -62,6 +63,9 @@ router.use("/:eventId/media", mediaRoutes);
 
 // Nested route: /events/:eventId/analytics (sales numbers for the organiser)
 router.use("/:eventId/analytics", analyticsRoutes);
+
+// Nested route: /events/:eventId/messages (the organiser messages everyone who holds a ticket)
+router.use("/:eventId/messages", messageRoutes);
 
 router.get("/:slug/similar", discovery.similar);
 router.get("/:slug", discovery.detail);
