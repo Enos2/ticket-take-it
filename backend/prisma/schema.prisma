@@ -240,6 +240,9 @@ model SellerProfile {
   payoutDetails String?
   payoutUpdatedAt DateTime?
   feeBps        Int?
+  kraPin        String? // the organiser's KRA tax PIN, for example P051234567Z
+  vatRegistered Boolean      @default(false) // ticket prices include VAT, and receipts show it
+  vatRateBps    Int          @default(1600) // 1600 is 16%
   status        SellerStatus @default(PENDING)
   approvedAt    DateTime?
   createdAt     DateTime     @default(now())
@@ -288,6 +291,7 @@ model Event {
   waitlist     WaitlistEntry[]
   reviews      EventReview[]
   media        EventMedia[]
+  messages     EventMessage[]
 
   @@index([sellerId])
   @@index([status, startsAt])
@@ -365,6 +369,8 @@ model OrderItem {
   quantity       Int
   unitPriceCents Int
   subtotalCents  Int
+  vatBps         Int        @default(0) // the VAT rate when the order was placed, kept for the record. 0 when the organiser does not charge VAT
+  vatCents       Int        @default(0) // the VAT that is already inside subtotalCents
   tickets        Ticket[]
 
   @@index([orderId])
@@ -786,6 +792,21 @@ model RecoveryCode {
   createdAt DateTime  @default(now())
 
   @@unique([userId, codeHash])
+}
+
+// A message an organiser sent to everyone who holds a ticket to an event, for example about a change of venue or time.
+// The text is kept as a record of what was sent. The emails themselves go through the email queue.
+model EventMessage {
+  id             String   @id @default(cuid())
+  eventId        String
+  event          Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  sentById       String // the user who sent it
+  subject        String
+  body           String
+  recipientCount Int
+  createdAt      DateTime @default(now())
+
+  @@index([eventId, createdAt])
 }
 // ==========================================
 // END OF FILE: backend/prisma/schema.prisma
