@@ -98,6 +98,9 @@ export default function AdminLayout() {
           Resale
           <Count value={resaleOwed.data?.length} />
         </NavLink>
+        <NavLink to="/admin/reviews" className={tabClass}>
+          Reviews
+        </NavLink>
         <NavLink to="/admin/users" className={tabClass}>
           Users
         </NavLink>

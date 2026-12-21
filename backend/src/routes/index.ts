@@ -26,6 +26,7 @@ import engagementRoutes from "../modules/engagement/engagement.routes";
 import organizersRoutes from "../modules/engagement/organizers.routes";
 import taxRoutes from "../modules/tax/tax.routes";
 import privacyRoutes from "../modules/privacy/privacy.routes";
+import reviewsAdminRoutes from "../modules/reviews/reviewsAdmin.routes";
 
 const router = Router();
 
@@ -42,6 +43,7 @@ router.use("/payments", paymentsRoutes);
 router.use("/checkin", checkinRoutes);
 router.use("/door", offlineRoutes); // offline pack and sync
 router.use("/door", doorRoutes);
+router.use("/admin/reviews", reviewsAdminRoutes); // before /admin, which has its own routes
 router.use("/admin", adminRoutes);
 router.use("/finance", financeRoutes);
 router.use("/system", systemRoutes);

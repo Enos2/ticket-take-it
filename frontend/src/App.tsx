@@ -72,6 +72,7 @@ const AdminRefunds = lazy(() => import("./pages/admin/AdminRefunds"));
 const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
 const AdminPayouts = lazy(() => import("./pages/admin/AdminPayouts"));
 const AdminResale = lazy(() => import("./pages/admin/AdminResale"));
+const AdminReviews = lazy(() => import("./pages/admin/AdminReviews"));
 const AdminAudit = lazy(() => import("./pages/admin/AdminAudit"));
 const AdminSystem = lazy(() => import("./pages/admin/AdminSystem"));
 
@@ -167,6 +168,7 @@ export default function App() {
               <Route path="users" element={<AdminUsers />} />
               <Route path="payouts" element={<AdminPayouts />} />
               <Route path="resale" element={<AdminResale />} />
+              <Route path="reviews" element={<AdminReviews />} />
               <Route path="audit" element={<AdminAudit />} />
               <Route path="system" element={<AdminSystem />} />
             </Route>
