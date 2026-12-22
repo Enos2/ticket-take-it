@@ -27,11 +27,13 @@ import organizersRoutes from "../modules/engagement/organizers.routes";
 import taxRoutes from "../modules/tax/tax.routes";
 import privacyRoutes from "../modules/privacy/privacy.routes";
 import reviewsAdminRoutes from "../modules/reviews/reviewsAdmin.routes";
+import sellerDashboardRoutes from "../modules/sellers/dashboard.routes";
 
 const router = Router();
 
 router.use("/auth", authRoutes);
 router.use("/users", usersRoutes);
+router.use("/sellers/dashboard", sellerDashboardRoutes); // before /sellers, which has its own routes
 router.use("/sellers", sellersRoutes);
 router.use("/events", eventsRoutes);
 router.use("/orders", ordersRoutes);

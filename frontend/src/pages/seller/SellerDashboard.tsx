@@ -1,11 +1,12 @@
 // ==========================================
 // FILE: frontend/src/pages/seller/SellerDashboard.tsx
-// PURPOSE: The seller's events, with a status filter.
+// PURPOSE: The organiser's home: this week at a glance, what needs attention, and the list of events with a status filter.
 // ==========================================
 import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { CalendarDays, ChevronRight, MapPin, Plus } from "lucide-react";
+import SellerOverview from "../../components/seller/SellerOverview";
 import Alert from "../../components/ui/Alert";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
@@ -105,6 +106,8 @@ export default function SellerDashboard() {
 
   return (
     <div>
+      <SellerOverview />
+
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter events">
           {FILTERS.map((f) => (
