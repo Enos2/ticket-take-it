@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/pages/seller/SellerOrders.tsx
-// PURPOSE: Every sale on the seller's events, with a status filter and a CSV download.
+// PURPOSE: Every sale on the seller's events, with a status filter, search, totals and a CSV download.
 // ==========================================
 import { useState } from "react";
 import { Download, Receipt } from "lucide-react";
@@ -10,6 +10,7 @@ import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import Chips from "../../components/ui/Chips";
 import EmptyState from "../../components/ui/EmptyState";
+import SearchInput from "../../components/ui/SearchInput";
 import { PageSpinner } from "../../components/ui/Spinner";
 import { errorMessage } from "../../lib/api";
 import { downloadCsv, toCsv } from "../../lib/csv";
@@ -42,12 +43,25 @@ export default function SellerOrders() {
   useTitle("Orders");
 
   const [filter, setFilter] = useState<Filter>("PAID");
+  const [search, setSearch] = useState("");
   const { query, items, total } = useAdminList<SellerOrderItem>("seller-orders", "/sellers/orders", { status: filter }, 25);
+
+  const term = search.trim().toLowerCase();
+  const shown = term
+    ? items.filter((i) => `${i.order.reference} ${i.ticketType.event.title} ${i.ticketType.name}`.toLowerCase().includes(term))
+    : items;
+
+  // Only paid sales count towards the value. Each currency is added up on its own.
+  const paid = new Map<string, number>();
+  for (const i of shown) {
+    if (i.order.status === "PAID") paid.set(i.ticketType.currency, (paid.get(i.ticketType.currency) ?? 0) + i.subtotalCents);
+  }
+  const ticketsShown = shown.reduce((sum, i) => sum + i.quantity, 0);
 
   function download() {
     const csv = toCsv(
       ["Date", "Order", "Event", "Ticket", "Quantity", "Amount", "Currency", "Status"],
-      items.map((i) => [
+      shown.map((i) => [
         formatDateTime(i.order.createdAt),
         i.order.reference,
         i.ticketType.event.title,
@@ -65,7 +79,7 @@ export default function SellerOrders() {
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <Chips label="Filter orders" options={FILTERS} value={filter} onChange={setFilter} />
-        <Button variant="secondary" icon={<Download className="size-4" aria-hidden="true" />} disabled={items.length === 0} onClick={download}>
+        <Button variant="secondary" icon={<Download className="size-4" aria-hidden="true" />} disabled={shown.length === 0} onClick={download}>
           Download CSV
         </Button>
       </div>
@@ -87,9 +101,14 @@ export default function SellerOrders() {
         />
       ) : (
         <>
+          <div className="mb-4 max-w-md">
+            <SearchInput label="Search sales" value={search} onChange={setSearch} placeholder="Order, event or ticket type" />
+          </div>
+
           <p className="mb-3 text-sm text-muted">
-            {total} {total === 1 ? "line" : "lines"}. One order can have several lines, one for each ticket type.
-            {query.hasNextPage ? " Load everything before you download the CSV." : ""}
+            {shown.length} of {total} {total === 1 ? "line" : "lines"} shown, {ticketsShown} {ticketsShown === 1 ? "ticket" : "tickets"}.
+            {[...paid].map(([currency, cents]) => ` Paid: ${formatMoney(cents, currency)}.`)}
+            {query.hasNextPage ? " Search, totals and the CSV cover only what is loaded, so load everything first." : ""}
           </p>
 
           <Card className="overflow-x-auto">
@@ -105,7 +124,7 @@ export default function SellerOrders() {
                 </tr>
               </thead>
               <tbody>
-                {items.map((i) => (
+                {shown.map((i) => (
                   <tr key={i.id} className="border-b border-line last:border-0">
                     <td className="px-5 py-3 text-muted">
                       {formatDateTime(i.order.createdAt)}

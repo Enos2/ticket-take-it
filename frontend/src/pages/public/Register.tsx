@@ -13,6 +13,7 @@ import { Field, PasswordField } from "../../components/ui/Field";
 import { errorMessage } from "../../lib/api";
 import { useAuth } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
+import { suggestEmail } from "../../lib/emailTypo";
 import { useTitle } from "../../lib/useTitle";
 
 // The same rules the server enforces.
@@ -44,6 +45,7 @@ export default function Register() {
 
   const passwordOk = RULES.every((rule) => rule.test(password));
   const canSubmit = fullName.trim().length >= 2 && email.includes("@") && passwordOk && agreed;
+  const suggestion = suggestEmail(email);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -74,7 +76,18 @@ export default function Register() {
           {error ? <Alert>{error}</Alert> : null}
 
           <Field label="Full name" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} required autoFocus />
-          <Field label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <div>
+            <Field label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            {suggestion ? (
+              <p className="mt-1.5 text-xs text-muted">
+                Did you mean{" "}
+                <button type="button" className={link} onClick={() => setEmail(suggestion)}>
+                  {suggestion}
+                </button>
+                ?
+              </p>
+            ) : null}
+          </div>
           <Field
             label="Phone (optional)"
             type="tel"

@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/pages/seller/EventWaitlist.tsx
-// PURPOSE: See how many people are waiting for tickets to a sold-out event, and in what order.
+// PURPOSE: See how many people are waiting for tickets to a sold-out event, in what order, and export the list.
 // ==========================================
 import { useQuery } from "@tanstack/react-query";
 import { BellRing } from "lucide-react";
@@ -11,6 +11,7 @@ import Card from "../../components/ui/Card";
 import EmptyState from "../../components/ui/EmptyState";
 import { PageSpinner } from "../../components/ui/Spinner";
 import { api, errorMessage } from "../../lib/api";
+import { downloadCsv, toCsv } from "../../lib/csv";
 import { formatDateTime } from "../../lib/format";
 import { useManagedEvent } from "../../lib/useManagedEvent";
 import { useTitle } from "../../lib/useTitle";
@@ -41,14 +42,24 @@ export default function EventWaitlist() {
 
   const { people, tickets, entries } = query.data;
 
+  function exportList() {
+    const rows = entries.map((e, index) => [index + 1, e.name, e.quantity, formatDateTime(e.joinedAt), e.status === "NOTIFIED" ? "Told tickets are back" : "Waiting"]);
+    downloadCsv(`${event.slug}-waitlist.csv`, toCsv(["Position", "Name", "Tickets", "Joined", "Status"], rows));
+  }
+
   return (
     <div className="space-y-8">
-      <div>
-        <h3 className="text-lg font-bold text-fg">Waitlist</h3>
-        <p className="text-sm text-muted">
-          When your event is sold out, fans can join a waitlist. If tickets come back (an unpaid order expires, or you add stock), people are emailed in the order they
-          joined. Demand here is a good sign that you could add tickets or raise your capacity.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="max-w-2xl">
+          <h3 className="text-lg font-bold text-fg">Waitlist</h3>
+          <p className="text-sm text-muted">
+            When your event is sold out, fans can join a waitlist. If tickets come back (an unpaid order expires, or you add stock), people are emailed in the order
+            they joined. Demand here is a good sign that you could add tickets or raise your capacity.
+          </p>
+        </div>
+        <Button variant="secondary" disabled={entries.length === 0} onClick={exportList}>
+          Export CSV
+        </Button>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">

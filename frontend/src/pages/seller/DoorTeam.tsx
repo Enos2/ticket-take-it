@@ -9,6 +9,7 @@ import { Trash2 } from "lucide-react";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
+import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import { Field } from "../../components/ui/Field";
 import { errorMessage } from "../../lib/api";
 import { doorApi } from "../../lib/doorTypes";
@@ -20,6 +21,7 @@ export default function DoorTeam() {
   const qc = useQueryClient();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<{ id: string; label: string } | null>(null);
 
   const team = useQuery({ queryKey: ["door-team"], queryFn: doorApi.team });
 
@@ -37,8 +39,14 @@ export default function DoorTeam() {
   // ---- remove ----
   const remove = useMutation({
     mutationFn: (id: string) => doorApi.removeMember(id),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["door-team"] }),
-    onError: (err) => setError(errorMessage(err)),
+    onSuccess: () => {
+      setRemoving(null);
+      void qc.invalidateQueries({ queryKey: ["door-team"] });
+    },
+    onError: (err) => {
+      setRemoving(null);
+      setError(errorMessage(err));
+    },
   });
 
   const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
@@ -93,7 +101,7 @@ export default function DoorTeam() {
               </div>
               <button
                 type="button"
-                onClick={() => remove.mutate(m.id)}
+                onClick={() => setRemoving({ id: m.id, label: m.name ?? m.email })}
                 disabled={remove.isPending}
                 aria-label={`Remove ${m.email}`}
                 className="rounded-md p-2 text-muted hover:text-brand"
@@ -104,6 +112,18 @@ export default function DoorTeam() {
           ))}
         </Card>
       )}
+
+      <ConfirmDialog
+        open={removing !== null}
+        title="Remove from door team?"
+        confirmLabel="Remove"
+        danger
+        loading={remove.isPending}
+        onConfirm={() => removing && remove.mutate(removing.id)}
+        onCancel={() => setRemoving(null)}
+      >
+        <p>{removing?.label} will be taken off your door team.</p>
+      </ConfirmDialog>
     </div>
   );
 }

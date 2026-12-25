@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/pages/user/LiveAttendance.tsx
-// PURPOSE: Live door numbers for one event: people checked in, the count at each gate and the latest scans.
+// PURPOSE: Live door numbers for one event: people checked in, still to arrive, the count at each gate and the latest scans.
 // ==========================================
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -10,11 +10,13 @@ import Card from "../../components/ui/Card";
 import { errorMessage } from "../../lib/api";
 import { doorApi, NO_GATE_LABEL } from "../../lib/doorTypes";
 import { useTitle } from "../../lib/useTitle";
+import { useWakeLock } from "../../lib/useWakeLock";
 
 export default function LiveAttendance() {
   useTitle("Live attendance");
 
   const { eventId = "" } = useParams();
+  useWakeLock(); // this screen is often left open at the door
 
   // Refresh every few seconds so the numbers follow the door.
   const live = useQuery({
@@ -25,10 +27,13 @@ export default function LiveAttendance() {
   });
 
   if (live.isLoading) return <p className="p-6 text-sm text-muted">Loading...</p>;
-  if (live.isError || !live.data) return <div className="mx-auto max-w-md p-4"><Alert>{errorMessage(live.error)}</Alert></div>;
+  // Keep showing the last numbers if a later refresh fails.
+  if (!live.data) return <div className="mx-auto max-w-md p-4"><Alert>{errorMessage(live.error)}</Alert></div>;
 
   const d = live.data;
   const percent = d.total > 0 ? Math.round((d.checkedIn / d.total) * 100) : 0;
+  const waiting = Math.max(0, d.total - d.checkedIn);
+  const updated = new Date(live.dataUpdatedAt).toLocaleTimeString();
 
   return (
     <div className="mx-auto max-w-md space-y-6 p-4">
@@ -39,8 +44,11 @@ export default function LiveAttendance() {
 
       <div>
         <h1 className="text-xl font-bold text-fg">{d.eventTitle}</h1>
-        <p className="mt-1 text-xs text-muted">Updates every few seconds.</p>
+        <p className="mt-1 text-xs text-muted">Last updated {updated}</p>
       </div>
+
+      {live.isError ? <Alert>Could not refresh. These numbers are from {updated}.</Alert> : null}
+      {d.total > 0 && percent >= 90 ? <Alert variant="info">{percent}% of ticket holders are inside.</Alert> : null}
 
       {/* total */}
       <Card className="p-5">
@@ -53,6 +61,7 @@ export default function LiveAttendance() {
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-fg/10">
           <div className="h-full bg-brand" style={{ width: `${percent}%` }} />
         </div>
+        <p className="mt-3 text-sm text-muted">{waiting} still to arrive</p>
       </Card>
 
       {/* per gate */}
