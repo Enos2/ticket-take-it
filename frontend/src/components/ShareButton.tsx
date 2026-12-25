@@ -1,9 +1,10 @@
 // ==========================================
 // FILE: frontend/src/components/ShareButton.tsx
-// PURPOSE: Share an event: the phone's share sheet where there is one, otherwise WhatsApp, X, Facebook and copy link.
+// PURPOSE: Share an event: the phone's share sheet where there is one, otherwise WhatsApp, X, Facebook and copy link. Also a QR code.
 // ==========================================
 import { useEffect, useRef, useState } from "react";
 import { Check, Link2, Share2 } from "lucide-react";
+import EventQrButton from "./EventQrButton";
 
 interface ShareButtonProps {
   title: string;
@@ -60,44 +61,47 @@ export default function ShareButton({ title, path }: ShareButtonProps) {
   }
 
   return (
-    <div ref={box} className="relative">
-      <button
-        type="button"
-        onClick={() => void share()}
-        aria-expanded={open}
-        className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-sm font-semibold text-fg transition-colors hover:border-gold"
-      >
-        <Share2 className="size-4" aria-hidden="true" />
-        Share
-      </button>
+    <div className="flex flex-wrap gap-2">
+      <div ref={box} className="relative">
+        <button
+          type="button"
+          onClick={() => void share()}
+          aria-expanded={open}
+          className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-sm font-semibold text-fg transition-colors hover:border-gold"
+        >
+          <Share2 className="size-4" aria-hidden="true" />
+          Share
+        </button>
 
-      {open ? (
-        <div className="absolute top-11 left-0 z-20 w-52 rounded-xl border border-line bg-panel p-1.5 shadow-2xl">
-          <a className={itemClass} href={`https://wa.me/?text=${text}`} target="_blank" rel="noopener noreferrer">
-            WhatsApp
-          </a>
-          <a
-            className={itemClass}
-            href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            X
-          </a>
-          <a
-            className={itemClass}
-            href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Facebook
-          </a>
-          <button type="button" className={itemClass} onClick={() => void copy()}>
-            {copied ? <Check className="size-4 text-ok" aria-hidden="true" /> : <Link2 className="size-4 text-gold" aria-hidden="true" />}
-            {copied ? "Link copied" : "Copy link"}
-          </button>
-        </div>
-      ) : null}
+        {open ? (
+          <div className="absolute top-11 left-0 z-20 w-52 rounded-xl border border-line bg-panel p-1.5 shadow-2xl">
+            <a className={itemClass} href={`https://wa.me/?text=${text}`} target="_blank" rel="noopener noreferrer">
+              WhatsApp
+            </a>
+            <a
+              className={itemClass}
+              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              X
+            </a>
+            <a
+              className={itemClass}
+              href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Facebook
+            </a>
+            <button type="button" className={itemClass} onClick={() => void copy()}>
+              {copied ? <Check className="size-4 text-ok" aria-hidden="true" /> : <Link2 className="size-4 text-gold" aria-hidden="true" />}
+              {copied ? "Link copied" : "Copy link"}
+            </button>
+          </div>
+        ) : null}
+      </div>
+      <EventQrButton url={url} title={title} />
     </div>
   );
 }

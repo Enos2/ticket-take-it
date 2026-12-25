@@ -5,6 +5,8 @@
 import { SellerProfile } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { sendEmail } from "../../utils/email";
+import { logger } from "../../utils/logger";
+import { getOrderTicketsPdf } from "../orders/ticketPdf.service";
 import {
   orderConfirmationEmail,
   orderRefundedEmail,
@@ -14,7 +16,18 @@ import {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Order confirmation with a link to the QR tickets. Safe to call from a background task.
+// The tickets as a PDF. A problem here must never stop the confirmation itself.
+async function ticketAttachments(userId: string, orderId: string) {
+  try {
+    const pdf = await getOrderTicketsPdf(userId, orderId);
+    return [{ filename: pdf.fileName, content: pdf.buffer }];
+  } catch (err) {
+    logger.error({ err, orderId }, "Could not attach the ticket PDF");
+    return undefined;
+  }
+}
+
+// Order confirmation with the PDF tickets attached and a link to them. Safe to call from a background task.
 export async function notifyOrderPaid(orderId: string) {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
@@ -36,6 +49,7 @@ export async function notifyOrderPaid(orderId: string) {
 
   await sendEmail({
     to: order.user.email,
+    attachments: await ticketAttachments(order.userId, order.id),
     ...orderConfirmationEmail({
       name: order.user.fullName,
       reference: order.reference,

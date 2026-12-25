@@ -1,11 +1,12 @@
 // ==========================================
 // FILE: frontend/src/components/EventCard.tsx
-// PURPOSE: One event in the events grid, with a heart to save it.
+// PURPOSE: One event in the events grid, with a heart to save it and a label when it is soon.
 // ==========================================
 import { Link } from "react-router-dom";
 import { CalendarDays, MapPin, Star } from "lucide-react";
 import { CATEGORY_LABEL } from "../lib/categories";
 import { eventPricing } from "../lib/events";
+import { eventTiming } from "../lib/eventTiming";
 import { formatDateTime } from "../lib/format";
 import type { EventSummary } from "../lib/types";
 import HeartButton from "./HeartButton";
@@ -13,6 +14,7 @@ import Badge from "./ui/Badge";
 
 export default function EventCard({ event }: { event: EventSummary }) {
   const pricing = eventPricing(event);
+  const timing = eventTiming(event.startsAt, event.endsAt);
 
   return (
     // The heart is a sibling of the link, because a button can't sit inside a link.
@@ -37,6 +39,9 @@ export default function EventCard({ event }: { event: EventSummary }) {
           <div className="absolute top-3 left-3">
             <Badge tone={pricing.soldOut ? "brand" : "gold"}>{pricing.label}</Badge>
           </div>
+          {timing ? (
+            <p className="absolute bottom-3 left-3 rounded-full bg-black/80 px-3 py-1 text-xs font-semibold text-white">{timing}</p>
+          ) : null}
         </div>
 
         <div className="flex flex-1 flex-col p-5">

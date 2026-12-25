@@ -12,6 +12,7 @@ import ScannerPanel from "../../components/ScannerPanel";
 import { errorMessage } from "../../lib/api";
 import { doorApi } from "../../lib/doorTypes";
 import { useTitle } from "../../lib/useTitle";
+import { useWakeLock } from "../../lib/useWakeLock";
 
 const selectClass = "mt-1 w-full rounded-lg border border-fg/15 bg-transparent px-3 py-2.5 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-brand";
 
@@ -27,6 +28,8 @@ export default function Scan() {
   const eventId = pickedEventId || list[0]?.id || "";
   const event = list.find((e) => e.id === eventId);
   const gate = pickedGate ?? event?.gates[0] ?? "";
+
+  useWakeLock(Boolean(eventId)); // the screen stays on while there is something to scan
 
   // A different event has different gates, so the gate choice starts again.
   const pickEvent = (id: string) => {

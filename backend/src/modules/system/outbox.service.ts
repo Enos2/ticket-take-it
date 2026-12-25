@@ -6,11 +6,32 @@ import { prisma } from "../../config/database";
 import { env } from "../../config/env";
 import { ApiError } from "../../utils/ApiError";
 import { LEASE_MS, deliver, settleAttempt } from "../../utils/email";
+import { logger } from "../../utils/logger";
+import { getOrderTicketsPdf } from "../orders/ticketPdf.service";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Matches the subject of the order confirmation email and captures the order reference.
+const CONFIRMATION_SUBJECT = /^Your tickets are confirmed \((.+)\)$/;
+
 let lastPurge = 0;
+
+// Attachments are not stored in the queue, so a retried confirmation builds its PDF again.
+async function attachmentsFor(subject: string) {
+  const reference = CONFIRMATION_SUBJECT.exec(subject)?.[1];
+  if (!reference) return undefined;
+
+  try {
+    const order = await prisma.order.findUnique({ where: { reference }, select: { id: true, userId: true, status: true } });
+    if (!order || order.status !== "PAID") return undefined;
+    const pdf = await getOrderTicketsPdf(order.userId, order.id);
+    return [{ filename: pdf.fileName, content: pdf.buffer }];
+  } catch (err) {
+    logger.error({ err, reference }, "Could not rebuild the ticket PDF for a retry");
+    return undefined;
+  }
+}
 
 // Runs every minute. Sends queued emails that are due. Returns how many were sent.
 export async function processEmailOutbox(): Promise<number> {
@@ -32,7 +53,11 @@ export async function processEmailOutbox(): Promise<number> {
     });
     if (claimed.count === 0) continue;
 
-    const result = await deliver({ to: row.toEmail, subject: row.subject, html: row.html, text: row.text });
+    const message = { to: row.toEmail, subject: row.subject, html: row.html, text: row.text };
+    const attachments = await attachmentsFor(row.subject);
+    let result = await deliver({ ...message, attachments });
+    if (!result.ok && !result.retryable && attachments) result = await deliver(message);
+
     await settleAttempt(row.id, row.attempts, result);
     if (result.ok) sent++;
 

@@ -1,0 +1,14 @@
+# ==========================================
+# FILE: frontend/public/robots.txt
+# PURPOSE: Tells search engines what to crawl and where the sitemap is.
+# ==========================================
+User-agent: *
+Disallow: /account
+Disallow: /admin
+Disallow: /seller
+Disallow: /scan
+
+Sitemap: https://ticket-take-it-api.onrender.com/api/v1/sitemap.xml
+# ==========================================
+# END OF FILE: frontend/public/robots.txt
+# ==========================================

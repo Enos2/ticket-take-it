@@ -23,6 +23,14 @@ export function recordView(slug: string): void {
     /* not being able to remember is fine */
   }
 }
+
+export function clearRecent(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* nothing to clear */
+  }
+}
 // ==========================================
 // END OF FILE: frontend/src/lib/recent.ts
 // ==========================================

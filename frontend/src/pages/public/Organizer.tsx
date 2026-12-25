@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/pages/public/Organizer.tsx
-// PURPOSE: An organiser's public page: who they are, a follow button, and their upcoming events.
+// PURPOSE: An organiser's public page: who they are, follow and calendar buttons, and their upcoming events.
 // ==========================================
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
@@ -19,6 +19,13 @@ import type { EventSummary } from "../../lib/types";
 import { useTitle } from "../../lib/useTitle";
 
 const PAGE_SIZE = 12;
+const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, "") || "/api/v1";
+
+// Calendar apps subscribe through a webcal address, which must be complete.
+function calendarAddress(id: string): string {
+  const url = new URL(`${API_BASE}/organizers/${id}/calendar.ics`, window.location.origin);
+  return url.href.replace(/^https?:/, "webcal:");
+}
 
 function Stat({ icon: Icon, value, label }: { icon: typeof Users; value: number; label: string }) {
   return (
@@ -75,6 +82,7 @@ export default function Organizer() {
 
   const list = events.data?.pages.flatMap((page) => page.items) ?? [];
   const year = new Date(org.memberSince).getFullYear();
+  const webcal = calendarAddress(org.id);
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
@@ -88,6 +96,14 @@ export default function Organizer() {
             <Stat icon={CalendarCheck} value={org.hostedEvents} label="hosted" />
           </div>
           <p className="mt-3 text-xs text-muted">On Ticket Take It since {year}</p>
+          <div className="mt-4 flex flex-wrap gap-4 text-sm font-semibold text-gold">
+            <a className="underline" href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`} target="_blank" rel="noreferrer">
+              Subscribe in Google Calendar
+            </a>
+            <a className="underline" href={webcal}>
+              Other calendar apps
+            </a>
+          </div>
         </div>
         <FollowButton sellerId={org.id} name={org.businessName} />
       </Card>

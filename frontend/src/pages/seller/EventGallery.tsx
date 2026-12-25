@@ -1,12 +1,13 @@
 // ==========================================
 // FILE: frontend/src/pages/seller/EventGallery.tsx
-// PURPOSE: Add photos and videos to an event by pasting links, put them in order, and remove them.
+// PURPOSE: Add photos and videos to an event by uploading or pasting links, put them in order, and remove them.
 // ==========================================
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Images } from "lucide-react";
 import { Thumb } from "../../components/EventGallery";
+import PhotoUpload from "../../components/seller/PhotoUpload";
 import Alert from "../../components/ui/Alert";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
@@ -93,7 +94,7 @@ export default function EventGallery() {
 
   const items = query.data;
   const full = items.length >= MAX_ITEMS;
-  const urlError = !/^https:\/\/\S+$/i.test(url.trim()) ? "Paste a link that starts with https://" : undefined;
+  const urlError = !/^https:\/\/\S+$/i.test(url.trim()) ? "Upload a photo or paste a link that starts with https://" : undefined;
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -118,7 +119,7 @@ export default function EventGallery() {
       <div>
         <h3 className="text-lg font-bold text-fg">Photos and videos</h3>
         <p className="text-sm text-muted">
-          Show buyers what to expect. Paste a link to a picture, or a YouTube or Vimeo link for a video. Up to {MAX_ITEMS} items. They appear on your event page in this order.
+          Show buyers what to expect. Upload a photo, paste a link to one, or add a YouTube or Vimeo video. Up to {MAX_ITEMS} items. They appear on your event page in this order.
         </p>
       </div>
 
@@ -130,7 +131,7 @@ export default function EventGallery() {
             {full ? <Alert variant="info">The gallery is full. Remove an item to add another.</Alert> : null}
 
             <div className="grid gap-5 sm:grid-cols-3">
-              <SelectField label="Type" value={kind} onChange={(e) => setKind(e.target.value as MediaKind)}>
+              <SelectField label="Type" value={kind} onChange={(e) => { setKind(e.target.value as MediaKind); setUrl(""); }}>
                 <option value="IMAGE">Photo</option>
                 <option value="VIDEO">Video (YouTube or Vimeo)</option>
               </SelectField>
@@ -142,10 +143,12 @@ export default function EventGallery() {
                   placeholder="https://"
                   inputMode="url"
                   error={showErrors ? urlError : undefined}
-                  hint={kind === "IMAGE" ? "The photo must already be online. Right click it on its website and copy the image address." : undefined}
+                  hint={kind === "IMAGE" ? "Uploading a photo fills this in. Then press Add to gallery." : undefined}
                 />
               </div>
             </div>
+
+            {kind === "IMAGE" ? <PhotoUpload eventId={event.id} disabled={full} onUploaded={setUrl} /> : null}
 
             <Field label="Caption (optional)" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={200} />
 

@@ -21,6 +21,7 @@ import offlineRoutes from "../modules/door/offline.routes";
 import adminRoutes from "../modules/admin/admin.routes";
 import financeRoutes from "../modules/finance/finance.routes";
 import systemRoutes from "../modules/system/system.routes";
+import sitemapRoutes from "../modules/system/sitemap.routes";
 import receiptsRoutes from "../modules/orders/receipts.routes";
 import engagementRoutes from "../modules/engagement/engagement.routes";
 import organizersRoutes from "../modules/engagement/organizers.routes";
@@ -31,6 +32,7 @@ import sellerDashboardRoutes from "../modules/sellers/dashboard.routes";
 
 const router = Router();
 
+router.use(sitemapRoutes); // public: /sitemap.xml
 router.use("/auth", authRoutes);
 router.use("/users", usersRoutes);
 router.use("/sellers/dashboard", sellerDashboardRoutes); // before /sellers, which has its own routes

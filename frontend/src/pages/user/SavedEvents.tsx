@@ -5,6 +5,7 @@
 import { Heart, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import EventGrid from "../../components/EventGrid";
+import SavedCalendarButton from "../../components/SavedCalendarButton";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import EmptyState from "../../components/ui/EmptyState";
@@ -24,7 +25,10 @@ export default function SavedEvents() {
   return (
     <div className="space-y-12">
       <section>
-        <h2 className="mb-6 text-sm font-semibold tracking-widest text-gold uppercase">Saved events</h2>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold tracking-widest text-gold uppercase">Saved events</h2>
+          <SavedCalendarButton events={saved.items} />
+        </div>
 
         {saved.query.isSuccess && saved.items.length === 0 ? (
           <EmptyState
@@ -93,4 +97,3 @@ export default function SavedEvents() {
 // ==========================================
 // END OF FILE: frontend/src/pages/user/SavedEvents.tsx
 // ==========================================
-//THEME UPDATE

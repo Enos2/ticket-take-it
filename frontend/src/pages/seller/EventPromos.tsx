@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/pages/seller/EventPromos.tsx
-// PURPOSE: Create promo codes for an event, see how often each was used, and switch them off or delete them.
+// PURPOSE: Create promo codes for an event, share them as links, see how often each was used, and switch them off or delete them.
 // ==========================================
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -17,6 +17,7 @@ import { PageSpinner } from "../../components/ui/Spinner";
 import { api, errorMessage } from "../../lib/api";
 import { nairobiInputToIso } from "../../lib/datetime";
 import { formatDateTime } from "../../lib/format";
+import { promoShareUrl } from "../../lib/promoLink";
 import { PROMO_STATE_LABEL, promoState, promoValueLabel } from "../../lib/promos";
 import type { CreatePromoPayload, PromoCode, UpdatePromoPayload } from "../../lib/promos";
 import { useManagedEvent } from "../../lib/useManagedEvent";
@@ -42,6 +43,7 @@ export default function EventPromos() {
   const [formError, setFormError] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<PromoCode | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const query = useQuery({ queryKey: key, queryFn: () => api.get<PromoCode[]>(`/events/${event.id}/promos`) });
 
@@ -81,6 +83,17 @@ export default function EventPromos() {
       setListError(errorMessage(err));
     },
   });
+
+  async function copyLink(promo: PromoCode) {
+    const link = promoShareUrl(event.slug, promo.code);
+    try {
+      await navigator.clipboard.writeText(link);
+      setListError(null);
+      setCopiedId(promo.id);
+    } catch {
+      setListError(`Could not copy. The link is ${link}`);
+    }
+  }
 
   if (query.isPending) return <PageSpinner />;
 
@@ -228,7 +241,12 @@ export default function EventPromos() {
                       </div>
                     </div>
 
-                    <div className="mt-4 flex gap-2 border-t border-line pt-4">
+                    <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
+                      {state === "on" && event.status === "PUBLISHED" ? (
+                        <Button size="sm" variant="secondary" onClick={() => void copyLink(p)}>
+                          {copiedId === p.id ? "Link copied" : "Copy link"}
+                        </Button>
+                      ) : null}
                       <Button
                         size="sm"
                         variant="secondary"

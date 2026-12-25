@@ -2,11 +2,12 @@
 // FILE: frontend/src/components/PromoCodeInput.tsx
 // PURPOSE: A promo code box for the ticket picker. Checks the code and shows what it takes off. Nothing is used up until the order is placed.
 // ==========================================
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Tag, X } from "lucide-react";
 import { api, errorMessage } from "../lib/api";
 import { formatMoney } from "../lib/format";
+import { forgetSharedPromo, sharedPromoFor } from "../lib/promoLink";
 import type { PromoCheck } from "../lib/promos";
 import Button from "./ui/Button";
 import { Field } from "./ui/Field";
@@ -33,6 +34,17 @@ export default function PromoCodeInput({ eventId, items, applied, onApplied, onC
     onError: (err) => setError(errorMessage(err)),
   });
 
+  // A code from a shared link is applied by itself, and again whenever the basket changes.
+  const basket = items.map((i) => `${i.ticketTypeId}:${i.quantity}`).join(",");
+  const needsCheck = applied === null;
+  useEffect(() => {
+    const shared = sharedPromoFor(window.location.pathname);
+    if (!shared || !needsCheck) return;
+    setCode(shared); // stays visible if the check fails, for example when more tickets are needed
+    check.mutate(shared);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [basket, needsCheck]);
+
   if (applied) {
     return (
       <div className="flex items-center justify-between gap-3 rounded-lg border border-ok/40 bg-ok/10 px-3.5 py-2.5 text-sm">
@@ -42,7 +54,16 @@ export default function PromoCodeInput({ eventId, items, applied, onApplied, onC
             <span className="font-semibold">{applied.code}</span> takes off {formatMoney(applied.discountCents, applied.currency)}
           </span>
         </span>
-        <button type="button" onClick={onCleared} aria-label="Remove promo code" className="text-muted transition-colors hover:text-fg">
+        <button
+          type="button"
+          onClick={() => {
+            forgetSharedPromo(); // removed on purpose, so don't apply it again
+            setCode("");
+            onCleared();
+          }}
+          aria-label="Remove promo code"
+          className="text-muted transition-colors hover:text-fg"
+        >
           <X className="size-4" aria-hidden="true" />
         </button>
       </div>

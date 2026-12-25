@@ -11,6 +11,7 @@ export interface EmailMessage {
   subject: string;
   html: string;
   text: string;
+  attachments?: { filename: string; content: Buffer }[];
 }
 
 export interface SendOptions {
@@ -40,8 +41,15 @@ export async function deliver(msg: EmailMessage): Promise<DeliveryResult> {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env.EMAIL_FROM, to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text }),
-      signal: AbortSignal.timeout(10_000),
+      body: JSON.stringify({
+        from: env.EMAIL_FROM,
+        to: [msg.to],
+        subject: msg.subject,
+        html: msg.html,
+        text: msg.text,
+        attachments: msg.attachments?.map((a) => ({ filename: a.filename, content: a.content.toString("base64") })),
+      }),
+      signal: AbortSignal.timeout(msg.attachments ? 30_000 : 10_000),
     });
     if (res.ok) return { ok: true, retryable: false, error: null };
 
@@ -105,7 +113,11 @@ export async function sendEmail(msg: EmailMessage, options: SendOptions = {}): P
     }
   }
 
-  const result = await deliver(msg);
+  let result = await deliver(msg);
+  // If the provider refuses the email for good, the attachment may be the reason. Send it without.
+  if (!result.ok && !result.retryable && msg.attachments) {
+    result = await deliver({ ...msg, attachments: undefined });
+  }
 
   if (rowId) {
     try {

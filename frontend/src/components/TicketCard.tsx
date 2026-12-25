@@ -1,7 +1,8 @@
 // ==========================================
 // FILE: frontend/src/components/TicketCard.tsx
-// PURPOSE: One ticket with its QR code, seat, PDF download and an Add to calendar menu, shown to the person who holds it.
+// PURPOSE: One ticket with its QR code, seat, directions, PDF download and an Add to calendar menu, shown to the person who holds it.
 // ==========================================
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { CalendarDays, MapPin, Ticket } from "lucide-react";
@@ -11,6 +12,7 @@ import { TICKET_STATUS_LABEL } from "../lib/orders";
 import type { TicketStatus } from "../lib/types";
 import AddToCalendar from "./AddToCalendar";
 import DownloadTicketButton from "./DownloadTicketButton";
+import QrFullscreen from "./QrFullscreen";
 import Badge from "./ui/Badge";
 import Card from "./ui/Card";
 
@@ -43,6 +45,8 @@ export default function TicketCard({
   usedAt,
   footer,
 }: TicketCardProps) {
+  const [enlarged, setEnlarged] = useState(false);
+
   return (
     <Card className="overflow-hidden">
       <div className="flex flex-col sm:flex-row">
@@ -65,7 +69,19 @@ export default function TicketCard({
             {venue ? (
               <li className="flex items-start gap-2">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" />
-                <span>{venue}</span>
+                <span>
+                  {venue}{" "}
+                  {status === "VALID" ? (
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium text-gold underline"
+                    >
+                      Get directions
+                    </a>
+                  ) : null}
+                </span>
               </li>
             ) : null}
             {seat ? (
@@ -100,13 +116,19 @@ export default function TicketCard({
           ) : (
             <>
               {/* QR codes need a light background to scan reliably */}
-              <div className={cx("rounded-lg bg-white p-3", status === "USED" && "opacity-30")}>
+              <button
+                type="button"
+                disabled={status !== "VALID"}
+                onClick={() => setEnlarged(true)}
+                aria-label="Show QR code full screen"
+                className={cx("rounded-lg bg-white p-3", status === "USED" && "opacity-30")}
+              >
                 <QRCodeSVG value={code} size={148} level="M" bgColor="#ffffff" fgColor="#0b0b0d" />
-              </div>
+              </button>
               <p className="text-center text-xs text-muted">
                 {status === "USED"
                   ? `Used${usedAt ? ` on ${formatDateTime(usedAt)}` : ""}`
-                  : "Show this code at the entrance. It works once."}
+                  : "Tap the code to enlarge it. It works once."}
               </p>
               {status === "VALID" ? (
                 <DownloadTicketButton path={`/tickets/${ticketId}/pdf`} fileName={`ticket-${ticketId.slice(-6).toUpperCase()}.pdf`} label="Download PDF" />
@@ -117,6 +139,10 @@ export default function TicketCard({
       </div>
 
       {footer ? <div className="border-t border-line px-5 py-4">{footer}</div> : null}
+
+      {enlarged && status === "VALID" ? (
+        <QrFullscreen code={code} title={eventTitle} subtitle={seat ? `${ticketName} · ${seat}` : ticketName} onClose={() => setEnlarged(false)} />
+      ) : null}
     </Card>
   );
 }
