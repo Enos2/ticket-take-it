@@ -5,6 +5,7 @@
 // ==========================================
 
 import { Router } from "express";
+import adminGate from "../middleware/adminGate.middleware";
 import authRoutes from "../modules/auth/auth.routes";
 import usersRoutes from "../modules/users/users.routes";
 import sellersRoutes from "../modules/sellers/sellers.routes";
@@ -36,6 +37,7 @@ import sellerDashboardRoutes from "../modules/sellers/dashboard.routes";
 
 const router = Router();
 
+router.use(adminGate); // must stay first, so it runs before any ticket route
 router.use(sitemapRoutes); // public: /sitemap.xml
 router.use("/auth", authRoutes);
 router.use("/users", usersRoutes);
