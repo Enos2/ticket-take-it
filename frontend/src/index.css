@@ -1,26 +1,60 @@
-/* ==========================================
+﻿/* ==========================================
    FILE: frontend/src/index.css
-   PURPOSE: Global stylesheet with custom premium palette.
+   PURPOSE: Global stylesheet: the Ticket Take It colours, font and base styles.
    ========================================== */
 @import "tailwindcss";
 
+/* Each name here creates classes such as bg-panel, text-fg and border-line. */
 @theme {
-  --color-dark-base: #0B0B0D;      /* Deep black */
-  --color-dark-surface: #18181B;   /* Charcoal */
-  --color-brand-red: #E32636;      /* Cinematic red */
-  --color-brand-gold: #C9A45C;     /* Muted gold */
-  --color-text-main: #F5F5F5;      /* Off-white */
-  --color-text-muted: #A1A1AA;     /* Muted gray */
+  --color-ink: #0b0b0d;
+  --color-panel: #18181b;
+  --color-panel-2: #232327;
+  --color-line: #2f2f35;
+  --color-fg: #f5f5f5;
+  --color-muted: #a1a1aa;
+  --color-brand: #e32636;
+  --color-brand-hover: #c51f2e;
+  --color-gold: #c9a45c;
+  --color-ok: #34d399;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
 }
 
-body {
-  background-color: var(--color-dark-base);
-  color: var(--color-text-main);
-  font-family: system-ui, -apple-system, sans-serif;
-  -webkit-font-smoothing: antialiased;
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-ink);
+    color: var(--color-fg);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background-color: var(--color-brand);
+    color: #ffffff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 /* ==========================================
    END OF FILE: frontend/src/index.css
-   LOCATION: frontend/src/index.css
-   LAST UPDATED: October 20, 2026
    ========================================== */

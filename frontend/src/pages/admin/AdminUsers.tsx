@@ -1,10 +1,11 @@
 // ==========================================
 // FILE: frontend/src/pages/admin/AdminUsers.tsx
-// PURPOSE: Find people and switch their accounts on or off.
+// PURPOSE: Find people, switch their accounts on or off, and export the list.
 // ==========================================
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Users } from "lucide-react";
+import ExportCsvButton from "../../components/ExportCsvButton";
 import Alert from "../../components/ui/Alert";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
@@ -79,9 +80,17 @@ export default function AdminUsers() {
         />
       ) : (
         <>
-          <p className="mb-3 text-sm text-muted">
-            {total} {total === 1 ? "account" : "accounts"}
-          </p>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted">
+              {total} {total === 1 ? "account" : "accounts"}
+              {query.hasNextPage ? `, ${items.length} loaded. The export covers only the loaded ones.` : ""}
+            </p>
+            <ExportCsvButton
+              fileName="users.csv"
+              headers={["Name", "Email", "Role", "Active", "Joined"]}
+              rows={items.map((u) => [u.fullName, u.email, ROLE_LABEL[u.role], u.isActive ? "Yes" : "No", formatDate(u.createdAt)])}
+            />
+          </div>
 
           <ul className="space-y-3">
             {items.map((user) => {

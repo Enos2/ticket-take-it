@@ -1,7 +1,8 @@
 // ==========================================
 // FILE: frontend/src/pages/user/MyTickets.tsx
-// PURPOSE: All of a person's tickets with QR codes and seats, upcoming events first, with ways to send a ticket or sell it.
+// PURPOSE: All of a person's tickets with QR codes and seats, upcoming events first, with search and ways to send a ticket or sell it.
 // ==========================================
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Ticket } from "lucide-react";
@@ -11,6 +12,7 @@ import TransferControls from "../../components/TransferControls";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import EmptyState from "../../components/ui/EmptyState";
+import SearchInput from "../../components/ui/SearchInput";
 import { PageSpinner } from "../../components/ui/Spinner";
 import { buttonClasses } from "../../components/ui/styles";
 import { api, errorMessage } from "../../lib/api";
@@ -103,6 +105,7 @@ function GroupSection({ group, lookups }: { group: Group; lookups: Lookups }) {
 export default function MyTickets() {
   useTitle("My tickets");
   const now = useNow(); // so a ticket moves to "past" when its event ends, without reading the clock while drawing
+  const [search, setSearch] = useState("");
 
   const query = useQuery({
     queryKey: ["my-tickets"],
@@ -144,17 +147,20 @@ export default function MyTickets() {
   };
   const waitingForMe = transfers.data?.incoming.length ?? 0;
 
+  const incomingNotice =
+    waitingForMe > 0 ? (
+      <Alert variant="info">
+        Someone sent you {waitingForMe === 1 ? "a ticket" : `${waitingForMe} tickets`}.{" "}
+        <Link to="/account/transfers" className="font-semibold underline underline-offset-4">
+          See transfers
+        </Link>
+      </Alert>
+    ) : null;
+
   if (tickets.length === 0) {
     return (
       <div className="space-y-6">
-        {waitingForMe > 0 ? (
-          <Alert variant="info">
-            Someone sent you {waitingForMe === 1 ? "a ticket" : `${waitingForMe} tickets`}.{" "}
-            <Link to="/account/transfers" className="font-semibold underline underline-offset-4">
-              See transfers
-            </Link>
-          </Alert>
-        ) : null}
+        {incomingNotice}
         <EmptyState
           icon={<Ticket className="size-6" aria-hidden="true" />}
           title="No tickets yet"
@@ -169,26 +175,32 @@ export default function MyTickets() {
     );
   }
 
+  const term = search.trim().toLowerCase();
+  const matching = term
+    ? tickets.filter((t) => `${t.event.title} ${t.event.venue} ${t.event.city} ${t.order.reference}`.toLowerCase().includes(term))
+    : tickets;
+
   const isCurrent = (t: TransferableTicket) =>
     t.status !== "VOID" && t.event.status !== "CANCELLED" && new Date(t.event.endsAt).getTime() >= now;
 
-  const upcoming = groupByEvent(tickets.filter(isCurrent)).sort(
+  const upcoming = groupByEvent(matching.filter(isCurrent)).sort(
     (a, b) => new Date(a.event.startsAt).getTime() - new Date(b.event.startsAt).getTime()
   );
-  const past = groupByEvent(tickets.filter((t) => !isCurrent(t))).sort(
+  const past = groupByEvent(matching.filter((t) => !isCurrent(t))).sort(
     (a, b) => new Date(b.event.startsAt).getTime() - new Date(a.event.startsAt).getTime()
   );
 
   return (
     <div className="space-y-12">
-      {waitingForMe > 0 ? (
-        <Alert variant="info">
-          Someone sent you {waitingForMe === 1 ? "a ticket" : `${waitingForMe} tickets`}.{" "}
-          <Link to="/account/transfers" className="font-semibold underline underline-offset-4">
-            See transfers
-          </Link>
-        </Alert>
+      {incomingNotice}
+
+      {tickets.length > 3 ? (
+        <div className="max-w-md">
+          <SearchInput label="Search tickets" value={search} onChange={setSearch} placeholder="Event, venue or order reference" />
+        </div>
       ) : null}
+
+      {matching.length === 0 ? <p className="text-sm text-muted">No tickets match your search.</p> : null}
 
       {upcoming.length > 0 ? (
         <div className="space-y-10">
@@ -200,12 +212,17 @@ export default function MyTickets() {
       ) : null}
 
       {past.length > 0 ? (
-        <div className="space-y-10">
-          <h2 className="text-sm font-semibold tracking-widest text-muted uppercase">Past and cancelled</h2>
-          {past.map((group) => (
-            <GroupSection key={group.event.id} group={group} lookups={lookups} />
-          ))}
-        </div>
+        // Opens by itself while searching, so a match is never hidden.
+        <details key={term ? "searching" : "idle"} open={Boolean(term)}>
+          <summary className="cursor-pointer text-sm font-semibold tracking-widest text-muted uppercase">
+            Past and cancelled ({past.reduce((sum, g) => sum + g.tickets.length, 0)})
+          </summary>
+          <div className="mt-6 space-y-10">
+            {past.map((group) => (
+              <GroupSection key={group.event.id} group={group} lookups={lookups} />
+            ))}
+          </div>
+        </details>
       ) : null}
     </div>
   );

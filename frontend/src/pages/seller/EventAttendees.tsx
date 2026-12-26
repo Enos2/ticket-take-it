@@ -1,10 +1,10 @@
 // ==========================================
 // FILE: frontend/src/pages/seller/EventAttendees.tsx
-// PURPOSE: Everyone holding a ticket for the event, with search and a CSV download.
+// PURPOSE: Everyone holding a ticket for the event, with search, a CSV download and a printable door list.
 // ==========================================
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Download, Search, Users } from "lucide-react";
+import { Download, Printer, Search, Users } from "lucide-react";
 import Alert from "../../components/ui/Alert";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
@@ -15,6 +15,7 @@ import { PageSpinner } from "../../components/ui/Spinner";
 import { api, errorMessage } from "../../lib/api";
 import { downloadCsv, toCsv } from "../../lib/csv";
 import { formatDateTime } from "../../lib/format";
+import { printDoorList } from "../../lib/printDoorList";
 import { ATTENDEE_STATUS_LABEL } from "../../lib/seller";
 import { useManagedEvent } from "../../lib/useManagedEvent";
 import { useTitle } from "../../lib/useTitle";
@@ -28,6 +29,8 @@ export default function EventAttendees() {
 
   const [status, setStatus] = useState<"" | TicketStatus>("");
   const [search, setSearch] = useState("");
+  const [loadAll, setLoadAll] = useState(false);
+  const [printBlocked, setPrintBlocked] = useState(false);
 
   const query = useInfiniteQuery({
     queryKey: ["seller-attendees", event.id, status],
@@ -36,6 +39,12 @@ export default function EventAttendees() {
       api.list<Attendee>(`/sellers/events/${event.id}/attendees?page=${pageParam}&limit=${PAGE_SIZE}${status ? `&status=${status}` : ""}`),
     getNextPageParam: (last) => (last.meta.page * last.meta.limit < last.meta.total ? last.meta.page + 1 : undefined),
   });
+
+  // "Load everyone" fetches one page after another until there are none left. It stops on an error.
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query;
+  useEffect(() => {
+    if (loadAll && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
+  }, [loadAll, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
   const loaded = query.data?.pages.flatMap((page) => page.items) ?? [];
   const total = query.data?.pages[0]?.meta.total ?? 0;
@@ -67,7 +76,7 @@ export default function EventAttendees() {
 
   return (
     <div>
-      <div className="mb-6 grid gap-4 sm:grid-cols-[1fr_12rem_auto] sm:items-end">
+      <div className="mb-6 grid gap-4 sm:grid-cols-[1fr_12rem] sm:items-end">
         <div>
           <label htmlFor="attendee-search" className="mb-1.5 block text-sm font-medium text-fg">
             Search
@@ -91,20 +100,36 @@ export default function EventAttendees() {
           <option value="USED">Checked in</option>
           <option value="VOID">Cancelled</option>
         </SelectField>
+      </div>
 
-        <Button
-          variant="secondary"
-          icon={<Download className="size-4" aria-hidden="true" />}
-          disabled={shown.length === 0}
-          onClick={download}
-        >
+      <div className="mb-6 flex flex-wrap gap-3">
+        <Button variant="secondary" icon={<Download className="size-4" aria-hidden="true" />} disabled={shown.length === 0} onClick={download}>
           Download CSV
         </Button>
+        <Button
+          variant="secondary"
+          icon={<Printer className="size-4" aria-hidden="true" />}
+          disabled={shown.length === 0}
+          onClick={() => setPrintBlocked(!printDoorList(event.title, shown))}
+        >
+          Print door list
+        </Button>
+        {hasNextPage ? (
+          <Button variant="ghost" loading={loadAll && !isFetchNextPageError} onClick={() => (isFetchNextPageError ? void fetchNextPage() : setLoadAll(true))}>
+            {isFetchNextPageError ? "Try loading again" : "Load everyone"}
+          </Button>
+        ) : null}
       </div>
+
+      {printBlocked ? (
+        <div className="mb-4">
+          <Alert>Your browser blocked the print window. Allow pop-ups for this site and try again.</Alert>
+        </div>
+      ) : null}
 
       {query.isPending ? (
         <PageSpinner />
-      ) : query.isError ? (
+      ) : query.isError && !query.data ? (
         <div className="space-y-4">
           <Alert>{errorMessage(query.error)}</Alert>
           <Button variant="secondary" onClick={() => void query.refetch()}>
@@ -121,7 +146,7 @@ export default function EventAttendees() {
         <>
           <p className="mb-3 text-sm text-muted">
             Showing {shown.length} of {total} {total === 1 ? "ticket" : "tickets"}
-            {query.hasNextPage ? ". Load everyone before you download the CSV." : "."}
+            {hasNextPage ? ". Load everyone before you download or print." : "."}
           </p>
 
           <Card className="overflow-x-auto">
@@ -154,14 +179,6 @@ export default function EventAttendees() {
               </tbody>
             </table>
           </Card>
-
-          {query.hasNextPage ? (
-            <div className="mt-6 flex justify-center">
-              <Button variant="secondary" loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
-                Load more
-              </Button>
-            </div>
-          ) : null}
         </>
       )}
     </div>

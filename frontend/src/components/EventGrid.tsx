@@ -1,4 +1,4 @@
-// ==========================================
+﻿// ==========================================
 // FILE: frontend/src/components/EventGrid.tsx
 // PURPOSE: A grid of event cards with loading, error and empty states. Shared by the home and events pages.
 // ==========================================
@@ -10,16 +10,19 @@ import Alert from "./ui/Alert";
 import Button from "./ui/Button";
 import EmptyState from "./ui/EmptyState";
 
-const gridClass = "grid gap-6 sm:grid-cols-2 lg:grid-cols-3";
+const gridClass = "grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4";
 
 function SkeletonCard() {
   return (
     <div className="animate-pulse overflow-hidden rounded-2xl border border-line bg-panel">
       <div className="aspect-video bg-panel-2" />
-      <div className="space-y-3 p-5">
-        <div className="h-5 w-3/4 rounded bg-panel-2" />
-        <div className="h-4 w-1/2 rounded bg-panel-2" />
-        <div className="h-4 w-2/3 rounded bg-panel-2" />
+      <div className="flex gap-4 p-5">
+        <div className="h-12 w-12 rounded bg-panel-2" />
+        <div className="flex-1 space-y-3">
+          <div className="h-5 w-3/4 rounded bg-panel-2" />
+          <div className="h-4 w-1/2 rounded bg-panel-2" />
+          <div className="h-4 w-2/3 rounded bg-panel-2" />
+        </div>
       </div>
     </div>
   );

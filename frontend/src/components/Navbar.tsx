@@ -1,12 +1,13 @@
 // ==========================================
 // FILE: frontend/src/components/Navbar.tsx
-// PURPOSE: Slim top navigation, led by the TTI icon + Ticket Take It wordmark.
+// PURPOSE: Slim top navigation, led by the TTI icon + Ticket Take It wordmark, with notifications.
 // ==========================================
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { LogOut, Menu, X } from "lucide-react";
 import { cx } from "../lib/cx";
 import { useAuth } from "../lib/authStore";
+import NotificationBell from "./NotificationBell";
 import Button from "./ui/Button";
 import { buttonClasses } from "./ui/styles";
 
@@ -50,13 +51,7 @@ export default function Navbar() {
               className="absolute left-1/2 top-1/2 h-auto w-[108%] max-w-none -translate-x-1/2 -translate-y-1/2"
             />
           </span>
-          <img
-            src="/logo-wordmark.png"
-            alt="Ticket Take It"
-            width={720}
-            height={75}
-            className="h-4 w-auto sm:h-5"
-          />
+          <img src="/logo-wordmark.png" alt="Ticket Take It" width={720} height={75} className="h-4 w-auto sm:h-5" />
         </Link>
 
         {/* desktop */}
@@ -75,6 +70,13 @@ export default function Navbar() {
             </NavLink>
           ) : null}
         </nav>
+
+        {/* one bell for both screen sizes */}
+        {user ? (
+          <div className="ml-auto md:order-last md:ml-0">
+            <NotificationBell key={user.id} userId={user.id} />
+          </div>
+        ) : null}
 
         <div className="hidden items-center gap-3 md:flex">
           {user ? (

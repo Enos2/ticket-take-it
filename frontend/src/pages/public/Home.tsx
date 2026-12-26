@@ -1,12 +1,13 @@
 // ==========================================
 // FILE: frontend/src/pages/public/Home.tsx
-// PURPOSE: Landing page: hero, events picked for the signed-in person, trending events, the next few events, recently viewed and what makes the platform different.
+// PURPOSE: Landing page: hero with search, events picked for the signed-in person, trending events, the next few events, recently viewed and what makes the platform different.
 // ==========================================
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ArrowRight, BadgeCheck, QrCode, ShieldCheck } from "lucide-react";
 import EventCard from "../../components/EventCard";
 import EventGrid from "../../components/EventGrid";
+import HomeSearch from "../../components/HomeSearch";
 import RecentlyViewed from "../../components/RecentlyViewed";
 import { buttonClasses } from "../../components/ui/styles";
 import { api } from "../../lib/api";
@@ -75,10 +76,7 @@ export default function Home() {
           <p className="mt-5 max-w-xl text-lg text-muted">
             Find what is happening near you and get your tickets in minutes, paid by card or M-Pesa.
           </p>
-          <Link to="/events" className={`${buttonClasses("primary", "lg")} mt-8`}>
-            Browse events
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
+          <HomeSearch />
         </div>
       </section>
 

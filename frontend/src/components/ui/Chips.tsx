@@ -1,4 +1,4 @@
-// ==========================================
+﻿// ==========================================
 // FILE: frontend/src/components/ui/Chips.tsx
 // PURPOSE: A row of filter buttons where one is selected.
 // ==========================================
@@ -21,8 +21,8 @@ export default function Chips<T extends string>({ label, options, value, onChang
           onClick={() => onChange(option.value)}
           aria-pressed={value === option.value}
           className={cx(
-            "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
-            value === option.value ? "border-gold bg-gold/10 text-gold" : "border-line text-muted hover:text-fg"
+            "rounded-full border px-4 py-2 text-sm font-semibold transition-all",
+            value === option.value ? "border-gold bg-gold text-ink" : "border-line bg-panel text-muted hover:border-gold/60 hover:text-fg"
           )}
         >
           {option.label}

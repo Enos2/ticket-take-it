@@ -1,7 +1,7 @@
 // ==========================================
 // NOTE IN THE NEW LOOK THERE MUST BE SEPERATION OF THEMS
 // FILE: frontend/src/pages/user/MyResale.tsx
-// PURPOSE: Tickets the signed-in person put up for resale: what is for sale, what sold and what they will receive.
+// PURPOSE: Tickets the signed-in person put up for resale: earnings, what is for sale, what sold and what they will receive.
 // ==========================================
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -25,6 +25,35 @@ const TONE: Record<ResaleListingStatus, "neutral" | "gold" | "brand" | "ok"> = {
   SOLD: "ok",
   CANCELLED: "neutral",
 };
+
+// Money from sold listings, added up for each currency on its own.
+function Earnings({ listings }: { listings: MyListing[] }) {
+  const paid = new Map<string, number>();
+  const coming = new Map<string, number>();
+  for (const l of listings) {
+    if (l.status !== "SOLD" || l.netCents === null) continue;
+    const bucket = l.payoutStatus === "PAID" ? paid : coming;
+    bucket.set(l.currency, (bucket.get(l.currency) ?? 0) + l.netCents);
+  }
+  const forSale = listings.filter((l) => l.status === "ACTIVE" || l.status === "RESERVED").length;
+  const money = (totals: Map<string, number>) =>
+    totals.size === 0 ? "0" : [...totals].map(([currency, cents]) => formatMoney(cents, currency)).join(", ");
+
+  return (
+    <div className="grid gap-3 sm:grid-cols-3">
+      {[
+        { label: "Paid to you", value: money(paid) },
+        { label: "Still coming", value: money(coming) },
+        { label: "For sale now", value: String(forSale) },
+      ].map((s) => (
+        <Card key={s.label} className="p-4">
+          <p className="text-xs tracking-wide text-muted uppercase">{s.label}</p>
+          <p className="mt-1 text-xl font-extrabold text-fg tabular-nums">{s.value}</p>
+        </Card>
+      ))}
+    </div>
+  );
+}
 
 function Row({ listing, onCancel, cancelling }: { listing: MyListing; onCancel: (id: string) => void; cancelling: boolean }) {
   return (
@@ -129,6 +158,7 @@ export default function MyResale() {
   return (
     <div className="space-y-4">
       {error ? <Alert>{error}</Alert> : null}
+      <Earnings listings={listings} />
       <ul className="space-y-3">
         {listings.map((listing) => (
           <li key={listing.id}>

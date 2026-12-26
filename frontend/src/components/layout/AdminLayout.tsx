@@ -1,4 +1,4 @@
-// ==========================================
+﻿// ==========================================
 // FILE: frontend/src/components/layout/AdminLayout.tsx
 // PURPOSE: Frame for the admin area, with tabs that show how much work is waiting. An admin without two-factor is sent to set it up first.
 // ==========================================
@@ -14,8 +14,8 @@ import Card from "../ui/Card";
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>
   cx(
-    "-mb-px flex shrink-0 items-center gap-2 border-b-2 px-1 pb-3 text-sm font-semibold transition-colors",
-    isActive ? "border-gold text-gold" : "border-transparent text-muted hover:text-fg"
+    "flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors",
+    isActive ? "bg-gold text-ink" : "text-muted hover:bg-panel hover:text-fg"
   );
 
 function Count({ value }: { value: number | undefined }) {
@@ -65,6 +65,19 @@ export default function AdminLayout() {
     );
   }
 
+  const tabs: { to: string; label: string; count?: number }[] = [
+    { to: "/admin", label: "Overview" },
+    { to: "/admin/sellers", label: "Sellers", count: stats.data?.pendingSellers },
+    { to: "/admin/events", label: "Events", count: stats.data?.pendingEvents },
+    { to: "/admin/orders", label: "Orders" },
+    { to: "/admin/refunds", label: "Refunds", count: stats.data?.paymentsNeedingRefund },
+    { to: "/admin/payouts", label: "Payouts" },
+    { to: "/admin/resale", label: "Resale", count: resaleOwed.data?.length },
+    { to: "/admin/users", label: "Users" },
+    { to: "/admin/audit", label: "Audit log" },
+    { to: "/admin/system", label: "System" },
+  ];
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <header className="mb-8">
@@ -72,44 +85,13 @@ export default function AdminLayout() {
         <h1 className="mt-1 text-3xl font-extrabold text-fg">Ticket Take It control room</h1>
       </header>
 
-      <nav className="mb-8 flex gap-6 overflow-x-auto border-b border-line" aria-label="Admin">
-        <NavLink to="/admin" end className={tabClass}>
-          Overview
-        </NavLink>
-        <NavLink to="/admin/sellers" className={tabClass}>
-          Sellers
-          <Count value={stats.data?.pendingSellers} />
-        </NavLink>
-        <NavLink to="/admin/events" className={tabClass}>
-          Events
-          <Count value={stats.data?.pendingEvents} />
-        </NavLink>
-        <NavLink to="/admin/orders" className={tabClass}>
-          Orders
-        </NavLink>
-        <NavLink to="/admin/refunds" className={tabClass}>
-          Refunds
-          <Count value={stats.data?.paymentsNeedingRefund} />
-        </NavLink>
-        <NavLink to="/admin/payouts" className={tabClass}>
-          Payouts
-        </NavLink>
-        <NavLink to="/admin/resale" className={tabClass}>
-          Resale
-          <Count value={resaleOwed.data?.length} />
-        </NavLink>
-        <NavLink to="/admin/reviews" className={tabClass}>
-          Reviews
-        </NavLink>
-        <NavLink to="/admin/users" className={tabClass}>
-          Users
-        </NavLink>
-        <NavLink to="/admin/audit" className={tabClass}>
-          Audit log
-        </NavLink>
-        <NavLink to="/admin/system" className={tabClass}>
-          System
-        </NavLink>
+      <nav className="mb-8 flex gap-1 overflow-x-auto pb-2" aria-label="Admin">
+        {tabs.map((tab) => (
+          <NavLink key={tab.to} to={tab.to} end={tab.to === "/admin"} className={tabClass}>
+            {tab.label}
+            <Count value={tab.count} />
+          </NavLink>
+        ))}
       </nav>
 
       <Outlet />

@@ -1,13 +1,15 @@
 // ==========================================
 // FILE: frontend/src/pages/user/OrderDetail.tsx
-// PURPOSE: One order: what was bought, its status and, once paid, the tickets with QR codes, seats and PDF downloads, and a way to ask for a refund.
+// PURPOSE: One order: what was bought, its status and, once paid, the tickets with QR codes, seats and PDF downloads, cost splitting and a way to ask for a refund.
 // ==========================================
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Receipt } from "lucide-react";
 import DownloadTicketButton from "../../components/DownloadTicketButton";
 import OrderStatusBadge from "../../components/OrderStatusBadge";
 import RefundPanel from "../../components/RefundPanel";
+import SplitCost from "../../components/SplitCost";
 import TicketCard from "../../components/TicketCard";
 import Alert from "../../components/ui/Alert";
 import Card from "../../components/ui/Card";
@@ -26,6 +28,7 @@ export default function OrderDetail() {
   const { orderId } = useParams<{ orderId: string }>();
   const [params] = useSearchParams();
   const justPaid = params.get("paid") === "1";
+  const [copied, setCopied] = useState<string | null>(null);
 
   const query = useQuery({
     queryKey: ["order", orderId],
@@ -84,7 +87,19 @@ export default function OrderDetail() {
         <div>
           <h2 className="text-2xl font-extrabold text-fg">{orderTitle(order)}</h2>
           <p className="mt-1 text-sm text-muted">
-            Order {order.reference} · placed {formatDateTime(order.createdAt)}
+            Order {order.reference} · placed {formatDateTime(order.createdAt)}{" "}
+            <button
+              type="button"
+              className="font-semibold text-gold underline"
+              onClick={() => {
+                navigator.clipboard
+                  .writeText(order.reference)
+                  .then(() => setCopied(order.reference))
+                  .catch(() => setCopied(null));
+              }}
+            >
+              {copied === order.reference ? "Copied" : "Copy reference"}
+            </button>
           </p>
         </div>
         <OrderStatusBadge status={order.status} />
@@ -128,6 +143,10 @@ export default function OrderDetail() {
           </Link>
         ) : null}
       </Card>
+
+      {order.status === "PAID" && !resale && order.totalCents > 0 && validCount > 1 ? (
+        <SplitCost key={order.id} title={orderTitle(order)} totalCents={order.totalCents} currency={order.currency} people={validCount} />
+      ) : null}
 
       {/* cancel and refund, or ask the organiser. Only for paid orders that were bought from the organiser */}
       <RefundPanel orderId={order.id} enabled={order.status === "PAID" && !resale} total={formatMoney(order.totalCents, order.currency)} />
@@ -185,6 +204,7 @@ export default function OrderDetail() {
                   ticketName={item?.ticketType.name ?? "Ticket"}
                   eventTitle={event?.title ?? "Event"}
                   startsAt={event?.startsAt}
+                  endsAt={event?.endsAt}
                   venue={event ? `${event.venue}, ${event.city}` : undefined}
                   seat={ticket.seat ? seatLabel(ticket.seat) : undefined}
                   orderReference={order.reference}
@@ -200,5 +220,3 @@ export default function OrderDetail() {
 // ==========================================
 // END OF FILE: frontend/src/pages/user/OrderDetail.tsx
 // ==========================================
-
-// THEME UPDATE

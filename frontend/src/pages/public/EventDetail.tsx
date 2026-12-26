@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, CalendarDays, CalendarX2, MapPin, Star } from "lucide-react";
 import EventCard from "../../components/EventCard";
+import EventSchema from "../../components/EventSchema";
 import FollowButton from "../../components/FollowButton";
 import HeartButton from "../../components/HeartButton";
 import ResaleListings from "../../components/ResaleListings";
@@ -21,6 +22,7 @@ import EmptyState from "../../components/ui/EmptyState";
 import { PageSpinner } from "../../components/ui/Spinner";
 import { buttonClasses } from "../../components/ui/styles";
 import { ApiRequestError, api, errorMessage } from "../../lib/api";
+import { eventTiming } from "../../lib/eventTiming";
 import { formatDate, formatTime } from "../../lib/format";
 import { recordView } from "../../lib/recent";
 import { useTitle } from "../../lib/useTitle";
@@ -86,6 +88,8 @@ export default function EventDetail() {
 
   const tickets = event.ticketTypes.filter((t) => t.isActive);
   const related = similar.data ?? [];
+  const timing = eventTiming(event.startsAt, event.endsAt);
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${event.venue}, ${event.city}, ${event.country}`)}`;
 
   // Ticket types sold by seat are bought on the seat map. The rest are plain tickets.
   const sections = seatMap.data?.sections ?? [];
@@ -94,6 +98,8 @@ export default function EventDetail() {
 
   return (
     <article className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      <EventSchema event={event} />
+
       <Link to="/events" className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-fg">
         <ArrowLeft className="size-4" aria-hidden="true" />
         All events
@@ -112,6 +118,7 @@ export default function EventDetail() {
 
       <div className="grid gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2">
+          {timing ? <p className="mb-2 text-sm font-semibold text-gold">{timing}</p> : null}
           <h1 className="text-3xl leading-tight font-extrabold text-fg sm:text-4xl">{event.title}</h1>
 
           {event.seller ? (
@@ -130,6 +137,11 @@ export default function EventDetail() {
           ) : null}
 
           <div className="mt-5 flex flex-wrap items-center gap-2">
+            {tickets.length > 0 ? (
+              <a href="#tickets" className={`${buttonClasses("primary")} lg:hidden`}>
+                Get tickets
+              </a>
+            ) : null}
             <HeartButton eventId={event.id} title={event.title} withLabel />
             <ShareButton title={event.title} path={`/events/${event.slug}`} />
             {event.seller ? <FollowButton sellerId={event.seller.id} name={event.seller.businessName} /> : null}
@@ -140,7 +152,9 @@ export default function EventDetail() {
 
           <EventGallery eventId={event.id} />
 
-          <h2 className="mt-10 mb-4 text-sm font-semibold tracking-widest text-gold uppercase">Tickets</h2>
+          <h2 id="tickets" className="mt-10 mb-4 scroll-mt-24 text-sm font-semibold tracking-widest text-gold uppercase">
+            Tickets
+          </h2>
           {tickets.length === 0 ? (
             <Card className="p-6 text-sm text-muted">Tickets for this event are not on sale yet.</Card>
           ) : seatMap.isPending ? (
@@ -180,6 +194,9 @@ export default function EventDetail() {
                 <p className="text-sm text-muted">
                   {event.city}, {event.country}
                 </p>
+                <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-gold underline">
+                  Get directions
+                </a>
               </div>
             </div>
           </Card>

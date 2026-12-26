@@ -1,4 +1,4 @@
-// ==========================================
+﻿// ==========================================
 // FILE: frontend/src/components/BackToTop.tsx
 // PURPOSE: A button that returns to the top of a long page.
 // ==========================================
@@ -22,7 +22,7 @@ export default function BackToTop() {
       type="button"
       aria-label="Back to top"
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-      className="fixed right-4 bottom-4 z-40 rounded-full border border-line bg-panel p-3 text-gold transition-colors hover:border-gold"
+      className="fixed right-4 bottom-4 z-40 rounded-full bg-brand p-3 text-white shadow-lg shadow-brand/40 transition-transform hover:-translate-y-0.5"
     >
       <ArrowUp className="size-5" aria-hidden="true" />
     </button>

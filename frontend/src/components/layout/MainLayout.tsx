@@ -1,9 +1,9 @@
 // ==========================================
 // FILE: frontend/src/components/layout/MainLayout.tsx
-// PURPOSE: Page frame for the public site: skip link, navigation, banners, content, footer and back to top.
+// PURPOSE: Page frame for the public site: skip link, navigation, banners, content, event reporting, footer and back to top.
 // ==========================================
 import { useEffect } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useNavigationType } from "react-router-dom";
 import BackToTop from "../BackToTop";
 import EmailBanner from "../EmailBanner";
 import Footer from "../Footer";
@@ -11,14 +11,17 @@ import Navbar from "../Navbar";
 import OfflineBanner from "../OfflineBanner";
 import PaidShareBanner from "../PaidShareBanner";
 import PendingOrderBanner from "../PendingOrderBanner";
+import ReportEvent from "../ReportEvent";
 
 export default function MainLayout() {
   const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+  const eventSlug = /^\/events\/([^/]+)$/.exec(pathname)?.[1];
 
-  // Every new screen starts at the top.
+  // A new screen starts at the top. Back and Forward are left to the browser.
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    if (navigationType !== "POP") window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -34,6 +37,7 @@ export default function MainLayout() {
       <main id="content" tabIndex={-1} className="flex-1 focus:outline-none">
         <Outlet />
       </main>
+      {eventSlug ? <ReportEvent key={eventSlug} slug={eventSlug} /> : null}
       <Footer />
       <BackToTop />
     </div>

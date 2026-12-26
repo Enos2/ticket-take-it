@@ -1,9 +1,10 @@
 // ==========================================
 // FILE: frontend/src/pages/admin/AdminAudit.tsx
-// PURPOSE: The audit log: who did what, and when.
+// PURPOSE: The audit log: who did what, and when, with a CSV export.
 // ==========================================
 import { useState } from "react";
 import { ScrollText } from "lucide-react";
+import ExportCsvButton from "../../components/ExportCsvButton";
 import Alert from "../../components/ui/Alert";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
@@ -69,9 +70,25 @@ export default function AdminAudit() {
         />
       ) : (
         <>
-          <p className="mb-3 text-sm text-muted">
-            {total} {total === 1 ? "entry" : "entries"}, newest first.
-          </p>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted">
+              {total} {total === 1 ? "entry" : "entries"}, newest first.
+              {query.hasNextPage ? " The export covers only the loaded entries." : ""}
+            </p>
+            <ExportCsvButton
+              fileName="audit-log.csv"
+              headers={["When", "Who", "Role", "IP", "Action", "Summary", "Target"]}
+              rows={items.map((r) => [
+                formatDateTime(r.createdAt),
+                r.actorEmail ?? "System",
+                r.actorRole ?? "",
+                r.ip ?? "",
+                r.action,
+                r.summary,
+                r.targetId ?? "",
+              ])}
+            />
+          </div>
 
           <Card className="overflow-x-auto">
             <table className="w-full min-w-184 text-left text-sm">

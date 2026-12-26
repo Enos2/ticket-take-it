@@ -1,10 +1,11 @@
 // ==========================================
 // FILE: frontend/src/pages/public/Organizer.tsx
-// PURPOSE: An organiser's public page: who they are, follow and calendar buttons, and their upcoming events.
+// PURPOSE: An organiser's public page: who they are, follow, calendar and contact options, and their upcoming events.
 // ==========================================
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { CalendarCheck, CalendarDays, Store, Users } from "lucide-react";
+import ContactOrganizer from "../../components/ContactOrganizer";
 import EventGrid from "../../components/EventGrid";
 import FollowButton from "../../components/FollowButton";
 import Button from "../../components/ui/Button";
@@ -107,6 +108,8 @@ export default function Organizer() {
         </div>
         <FollowButton sellerId={org.id} name={org.businessName} />
       </Card>
+
+      <ContactOrganizer key={org.id} sellerId={org.id} name={org.businessName} />
 
       <h2 className="mt-12 mb-6 text-2xl font-bold text-fg">Upcoming events</h2>
 

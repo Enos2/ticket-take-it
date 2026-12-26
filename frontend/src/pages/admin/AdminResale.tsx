@@ -1,13 +1,15 @@
 // ==========================================
 // FILE: frontend/src/pages/admin/AdminResale.tsx
-// PURPOSE: Resale money that is owed to sellers. After sending it, mark it as paid.
+// PURPOSE: Resale money that is owed to sellers, with totals and export. After sending it, mark it as paid.
 // ==========================================
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Store } from "lucide-react";
+import ExportCsvButton from "../../components/ExportCsvButton";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
+import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import EmptyState from "../../components/ui/EmptyState";
 import { PageSpinner } from "../../components/ui/Spinner";
 import { api, errorMessage } from "../../lib/api";
@@ -20,6 +22,8 @@ export default function AdminResale() {
 
   const queryClient = useQueryClient();
   const [references, setReferences] = useState<Record<string, string>>({});
+  const [confirming, setConfirming] = useState<OwedProceeds | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -33,11 +37,13 @@ export default function AdminResale() {
       api.post(`/resale/admin/listings/${id}/paid`, { reference: reference.trim() || undefined }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["admin-resale-owed"] });
+      setConfirming(null);
       setError(null);
       setNotice("Marked as paid.");
     },
     onError: (err) => {
       void queryClient.invalidateQueries({ queryKey: ["admin-resale-owed"] });
+      setConfirming(null);
       setNotice(null);
       setError(errorMessage(err));
     },
@@ -57,14 +63,39 @@ export default function AdminResale() {
   }
 
   const owed = query.data;
+  const amountOf = (item: OwedProceeds) => item.netCents ?? item.priceCents;
+
+  const totals = new Map<string, number>();
+  for (const item of owed) totals.set(item.currency, (totals.get(item.currency) ?? 0) + amountOf(item));
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-bold text-fg">Resale payouts</h2>
-        <p className="text-sm text-muted">
-          People whose tickets were resold are owed the sale price minus our commission. Send it to the M-Pesa number shown, then mark it as paid.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="max-w-2xl">
+          <h2 className="text-lg font-bold text-fg">Resale payouts</h2>
+          <p className="text-sm text-muted">
+            People whose tickets were resold are owed the sale price minus our commission. Send it to the M-Pesa number shown, then mark it as paid.
+          </p>
+          {owed.length > 0 ? (
+            <p className="mt-2 text-sm font-semibold text-gold">
+              Total owed: {[...totals].map(([currency, cents]) => formatMoney(cents, currency)).join(", ")}
+            </p>
+          ) : null}
+        </div>
+        <ExportCsvButton
+          fileName="resale-payouts.csv"
+          headers={["Name", "Email", "M-Pesa", "Event", "Ticket", "Amount", "Currency", "Sold"]}
+          rows={owed.map((item) => [
+            item.seller.fullName,
+            item.seller.email,
+            item.payoutPhone ?? "",
+            item.ticket.event.title,
+            item.ticket.ticketType.name,
+            (amountOf(item) / 100).toFixed(2),
+            item.currency,
+            item.soldAt ? formatDateTime(item.soldAt) : "",
+          ])}
+        />
       </div>
 
       {error ? <Alert>{error}</Alert> : null}
@@ -91,11 +122,25 @@ export default function AdminResale() {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xl font-extrabold text-fg">{formatMoney(item.netCents ?? item.priceCents, item.currency)}</p>
+                    <p className="text-xl font-extrabold text-fg">{formatMoney(amountOf(item), item.currency)}</p>
                     <p className="text-xs text-muted">
                       sold for {formatMoney(item.priceCents, item.currency)}, commission {formatMoney(item.feeCents ?? 0, item.currency)}
                     </p>
-                    <p className="mt-2 text-sm font-semibold text-gold">M-Pesa {item.payoutPhone}</p>
+                    <p className="mt-2 text-sm font-semibold text-gold">
+                      M-Pesa {item.payoutPhone}{" "}
+                      <button
+                        type="button"
+                        className="underline"
+                        onClick={() => {
+                          navigator.clipboard
+                            .writeText(item.payoutPhone ?? "")
+                            .then(() => setCopied(item.id))
+                            .catch(() => setCopied(null));
+                        }}
+                      >
+                        {copied === item.id ? "Copied" : "Copy"}
+                      </button>
+                    </p>
                   </div>
                 </div>
 
@@ -109,11 +154,7 @@ export default function AdminResale() {
                     aria-label={`M-Pesa receipt for ${item.seller.fullName}`}
                     className="min-w-0 flex-1 rounded-lg border border-line bg-ink px-3 py-2 text-sm text-fg placeholder:text-muted focus:border-gold focus:outline-none"
                   />
-                  <Button
-                    size="sm"
-                    loading={markPaid.isPending && markPaid.variables?.id === item.id}
-                    onClick={() => markPaid.mutate({ id: item.id, reference: references[item.id] ?? "" })}
-                  >
+                  <Button size="sm" disabled={markPaid.isPending} onClick={() => setConfirming(item)}>
                     Mark as paid
                   </Button>
                 </div>
@@ -122,6 +163,21 @@ export default function AdminResale() {
           ))}
         </ul>
       )}
+
+      <ConfirmDialog
+        open={confirming !== null}
+        title="Has the money been sent?"
+        confirmLabel="Yes, mark as paid"
+        loading={markPaid.isPending}
+        onConfirm={() => confirming && markPaid.mutate({ id: confirming.id, reference: references[confirming.id] ?? "" })}
+        onCancel={() => setConfirming(null)}
+      >
+        {confirming ? (
+          <p>
+            {formatMoney(amountOf(confirming), confirming.currency)} to {confirming.seller.fullName} on {confirming.payoutPhone}.
+          </p>
+        ) : null}
+      </ConfirmDialog>
     </div>
   );
 }

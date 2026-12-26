@@ -1,15 +1,17 @@
 // ==========================================
 // FILE: frontend/src/pages/seller/EventOverview.tsx
-// PURPOSE: Sales, revenue, capacity and door numbers for one event.
+// PURPOSE: Sales, revenue, capacity, door numbers and promotion for one event.
 // ==========================================
 import { useQuery } from "@tanstack/react-query";
-import { RefreshCw } from "lucide-react";
+import { Download, RefreshCw } from "lucide-react";
+import AnnounceCard from "../../components/AnnounceCard";
 import Alert from "../../components/ui/Alert";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import { PageSpinner } from "../../components/ui/Spinner";
 import { api, errorMessage } from "../../lib/api";
+import { downloadCsv, toCsv } from "../../lib/csv";
 import { TIER_LABEL } from "../../lib/events";
 import { formatMoney } from "../../lib/format";
 import { useManagedEvent } from "../../lib/useManagedEvent";
@@ -54,6 +56,11 @@ export default function EventOverview() {
   const checkInPercent = totals.ticketsIssued > 0 ? Math.round((totals.checkedIn / totals.ticketsIssued) * 100) : 0;
   const capacityPercent =
     capacity.maxCapacity !== null && capacity.maxCapacity > 0 ? Math.min(100, Math.round((capacity.committed / capacity.maxCapacity) * 100)) : 0;
+
+  function exportSales() {
+    const rows = ticketTypes.map((t) => [t.name, TIER_LABEL[t.tier], (t.priceCents / 100).toFixed(2), t.paidQuantity, t.available, t.quantity, (t.revenueCents / 100).toFixed(2), t.currency]);
+    downloadCsv(`${event.slug}-ticket-sales.csv`, toCsv(["Ticket", "Tier", "Price", "Paid", "Left", "Total", "Revenue", "Currency"], rows));
+  }
 
   return (
     <div className="space-y-8">
@@ -113,18 +120,33 @@ export default function EventOverview() {
         </div>
       </Card>
 
+      {event.status === "PUBLISHED" ? (
+        <AnnounceCard key={event.id} title={event.title} startsAt={event.startsAt} venue={event.venue} city={event.city} slug={event.slug} />
+      ) : null}
+
       <section>
-        <div className="mb-3 flex items-center justify-between gap-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
           <h3 className="text-sm font-semibold tracking-widest text-gold uppercase">Sales by ticket type</h3>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<RefreshCw className="size-4" aria-hidden="true" />}
-            loading={query.isFetching}
-            onClick={() => void query.refetch()}
-          >
-            Refresh
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Download className="size-4" aria-hidden="true" />}
+              disabled={ticketTypes.length === 0}
+              onClick={exportSales}
+            >
+              Export CSV
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<RefreshCw className="size-4" aria-hidden="true" />}
+              loading={query.isFetching}
+              onClick={() => void query.refetch()}
+            >
+              Refresh
+            </Button>
+          </div>
         </div>
 
         {ticketTypes.length === 0 ? (

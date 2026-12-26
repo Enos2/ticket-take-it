@@ -2,7 +2,7 @@
 // FILE: frontend/public/sw.js
 // PURPOSE: Keeps the app's own pages and files on the device. API data is never cached.
 // ==========================================
-const CACHE = "tti-shell-v1";
+const CACHE = "tti-shell-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.add("/")));
@@ -23,9 +23,19 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
-  // Pages: the network first, so updates arrive. The saved copy is for when there is no connection.
+  // Pages: the network first, so updates arrive. The saved copy is refreshed each time, for when there is no connection.
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => caches.match("/")));
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res.ok && res.headers.get("content-type")?.includes("text/html")) {
+            const copy = res.clone();
+            event.waitUntil(caches.open(CACHE).then((cache) => cache.put("/", copy)));
+          }
+          return res;
+        })
+        .catch(() => caches.match("/"))
+    );
     return;
   }
 

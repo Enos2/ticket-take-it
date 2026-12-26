@@ -1,11 +1,13 @@
 // ==========================================
 // FILE: frontend/src/pages/admin/AdminOverview.tsx
-// PURPOSE: Platform numbers and a list of what needs attention.
+// PURPOSE: What needs attention, platform numbers, the payment check and sales analytics.
 // ==========================================
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { CalendarCheck, CalendarDays, Receipt, Ticket, Users, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
+import PlatformAnalytics from "../../components/PlatformAnalytics";
+import ReconciliationPanel from "../../components/ReconciliationPanel";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
@@ -115,7 +117,9 @@ export default function AdminOverview() {
         </Stat>
       </div>
 
-      <p className="text-xs text-muted">These numbers refresh by themselves every minute.</p>
+      <ReconciliationPanel />
+
+      <PlatformAnalytics />
     </div>
   );
 }

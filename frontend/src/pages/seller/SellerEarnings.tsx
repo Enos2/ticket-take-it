@@ -1,10 +1,11 @@
 // ==========================================
 // FILE: frontend/src/pages/seller/SellerEarnings.tsx
-// PURPOSE: A seller's balances, payout details, payout history and every ledger entry.
+// PURPOSE: A seller's balances, payout details, payout history and every ledger entry, with CSV exports.
 // ==========================================
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Banknote, Clock, Percent, Wallet } from "lucide-react";
+import ExportCsvButton from "../../components/ExportCsvButton";
 import PayoutDetailsForm from "../../components/seller/PayoutDetailsForm";
 import Alert from "../../components/ui/Alert";
 import Badge from "../../components/ui/Badge";
@@ -32,6 +33,8 @@ function Stat({ icon: Icon, label, value, hint }: { icon: typeof Wallet; label: 
     </Card>
   );
 }
+
+const heading = "text-sm font-semibold tracking-widest text-gold uppercase";
 
 export default function SellerEarnings() {
   useTitle("Earnings");
@@ -78,7 +81,7 @@ export default function SellerEarnings() {
       ) : (
         e.currencies.map((c) => (
           <section key={c.currency} aria-label={`Earnings in ${c.currency}`}>
-            {several ? <h2 className="mb-3 text-sm font-semibold tracking-widest text-gold uppercase">{c.currency}</h2> : null}
+            {several ? <h2 className={`mb-3 ${heading}`}>{c.currency}</h2> : null}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Stat icon={Wallet} label="Available to withdraw" value={money(c.availableCents, c.currency)} hint="Ready to be paid out" />
               <Stat icon={Clock} label="On hold" value={money(c.pendingCents, c.currency)} hint={`Released ${e.holdDays} days after each event`} />
@@ -92,7 +95,20 @@ export default function SellerEarnings() {
       <PayoutDetailsForm key={e.payoutUpdatedAt ?? "none"} earnings={e} />
 
       <section>
-        <h2 className="mb-3 text-sm font-semibold tracking-widest text-gold uppercase">Payouts</h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 className={heading}>Payouts</h2>
+          <ExportCsvButton
+            fileName="payouts.csv"
+            headers={["Date", "Method", "Reference", "Amount", "Currency"]}
+            rows={payouts.items.map((p) => [
+              formatDateTime(p.createdAt),
+              METHOD_LABEL[p.method],
+              p.reference ?? "",
+              (p.amountCents / 100).toFixed(2),
+              p.currency,
+            ])}
+          />
+        </div>
         {payouts.items.length === 0 ? (
           <Card className="p-6 text-sm text-muted">No payouts yet. We pay available earnings to the details above.</Card>
         ) : (
@@ -129,7 +145,21 @@ export default function SellerEarnings() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-sm font-semibold tracking-widest text-gold uppercase">Every transaction</h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 className={heading}>Every transaction</h2>
+          <ExportCsvButton
+            fileName="transactions.csv"
+            headers={["Date", "Description", "Type", "Amount", "Currency", "Available from"]}
+            rows={ledger.items.map((row) => [
+              formatDateTime(row.createdAt),
+              row.description ?? "",
+              LEDGER_LABEL[row.type],
+              (row.amountCents / 100).toFixed(2),
+              row.currency,
+              formatDate(row.availableAt),
+            ])}
+          />
+        </div>
         {ledger.query.isPending ? (
           <PageSpinner />
         ) : ledger.items.length === 0 ? (
@@ -176,7 +206,8 @@ export default function SellerEarnings() {
           </div>
         ) : null}
         <p className="mt-3 text-xs text-muted">
-          Amounts in red take money away: commission, refunds and payouts. A refund also returns its commission.
+          Amounts in red take money away: commission, refunds and payouts. A refund also returns its commission. The exports cover
+          only the rows loaded here.
         </p>
       </section>
     </div>

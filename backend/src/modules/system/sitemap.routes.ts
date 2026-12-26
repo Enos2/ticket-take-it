@@ -25,10 +25,7 @@ router.get("/sitemap.xml", async (_req, res, next) => {
 
     res.set("Cache-Control", "public, max-age=3600");
     res.type("application/xml").send(
-      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.w3.org/2000/svg">\n${urls}\n</urlset>\n`.replace(
-        "http://www.w3.org/2000/svg",
-        "http://www.sitemaps.org/schemas/sitemap/0.9"
-      )
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
     );
   } catch (err) {
     next(err);

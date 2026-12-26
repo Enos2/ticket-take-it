@@ -1,4 +1,4 @@
-// ==========================================
+﻿// ==========================================
 // FILE: frontend/src/components/ui/SearchInput.tsx
 // PURPOSE: A labelled search box.
 // ==========================================
@@ -21,14 +21,14 @@ export default function SearchInput({ label, value, onChange, placeholder }: Sea
         {label}
       </label>
       <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+        <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-gold" aria-hidden="true" />
         <input
           id={id}
           type="search"
           value={value}
           placeholder={placeholder}
           onChange={(e) => onChange(e.target.value)}
-          className="h-11 w-full rounded-lg border border-line bg-ink pr-3.5 pl-10 text-sm text-fg placeholder:text-muted/70 focus:border-gold focus:outline-none"
+          className="h-12 w-full rounded-full border border-line bg-panel pr-4 pl-11 text-sm text-fg placeholder:text-muted/70 focus:border-gold focus:ring-4 focus:ring-gold/15 focus:outline-none"
         />
       </div>
     </div>

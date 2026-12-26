@@ -1,11 +1,12 @@
 // ==========================================
 // FILE: frontend/src/pages/admin/AdminOrders.tsx
-// PURPOSE: Find any order and refund it.
+// PURPOSE: Find any order, refund it, and export the list.
 // ==========================================
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Receipt } from "lucide-react";
+import ExportCsvButton from "../../components/ExportCsvButton";
 import OrderStatusBadge from "../../components/OrderStatusBadge";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
@@ -36,6 +37,7 @@ const FILTERS: { label: string; value: Filter }[] = [
 ];
 
 const eventTitles = (order: AdminOrder) => [...new Set(order.items.map((i) => i.ticketType.event.title))].join(", ");
+const ticketCount = (order: AdminOrder) => order.items.reduce((sum, i) => sum + i.quantity, 0);
 
 export default function AdminOrders() {
   useTitle("Orders");
@@ -120,13 +122,31 @@ export default function AdminOrders() {
         />
       ) : (
         <>
-          <p className="mb-3 text-sm text-muted">
-            {total} {total === 1 ? "order" : "orders"}
-          </p>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted">
+              {total} {total === 1 ? "order" : "orders"}
+              {query.hasNextPage ? `, ${items.length} loaded. The export covers only the loaded ones.` : ""}
+            </p>
+            <ExportCsvButton
+              fileName="orders.csv"
+              headers={["Reference", "Date", "Buyer", "Email", "Events", "Tickets", "Total", "Currency", "Status"]}
+              rows={items.map((o) => [
+                o.reference,
+                formatDateTime(o.createdAt),
+                o.user.fullName,
+                o.user.email,
+                eventTitles(o),
+                ticketCount(o),
+                (o.totalCents / 100).toFixed(2),
+                o.currency,
+                o.status,
+              ])}
+            />
+          </div>
 
           <ul className="space-y-3">
             {items.map((order) => {
-              const quantity = order.items.reduce((sum, i) => sum + i.quantity, 0);
+              const quantity = ticketCount(order);
               return (
                 <li key={order.id}>
                   <Card className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
