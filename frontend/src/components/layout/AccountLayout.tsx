@@ -11,8 +11,8 @@ import type { TransfersOverview } from "../../lib/transfers";
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>
   cx(
-    "-mb-px flex shrink-0 items-center gap-2 border-b-2 px-1 pb-3 text-sm font-semibold transition-colors",
-    isActive ? "border-gold text-gold" : "border-transparent text-muted hover:text-fg"
+    "flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors",
+    isActive ? "bg-gold text-ink" : "text-muted hover:bg-panel hover:text-fg"
   );
 
 export default function AccountLayout() {
@@ -33,7 +33,7 @@ export default function AccountLayout() {
         <p className="mt-1 text-sm text-muted">{user?.email}</p>
       </header>
 
-      <nav className="mb-8 flex gap-6 overflow-x-auto border-b border-line" aria-label="Account">
+      <nav className="mb-8 flex gap-1 overflow-x-auto pb-2" aria-label="Account">
         <NavLink to="/account/tickets" className={tabClass}>
           My tickets
         </NavLink>
@@ -43,7 +43,7 @@ export default function AccountLayout() {
         <NavLink to="/account/transfers" className={tabClass}>
           Transfers
           {waiting > 0 ? (
-            <span className="rounded-full bg-gold px-1.5 py-0.5 text-xs leading-none font-bold text-ink" aria-label={`${waiting} waiting`}>
+            <span className="rounded-full bg-brand px-1.5 py-0.5 text-xs leading-none font-bold text-white" aria-label={`${waiting} waiting`}>
               {waiting}
             </span>
           ) : null}

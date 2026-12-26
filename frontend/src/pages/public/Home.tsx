@@ -1,12 +1,13 @@
 // ==========================================
 // FILE: frontend/src/pages/public/Home.tsx
-// PURPOSE: Landing page: hero with search, events picked for the signed-in person, trending events, the next few events, recently viewed and what makes the platform different.
+// PURPOSE: Landing page: hero with search and a featured event, events picked for the signed-in person, trending events, the next few events, recently viewed and what makes the platform different.
 // ==========================================
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ArrowRight, BadgeCheck, QrCode, ShieldCheck } from "lucide-react";
 import EventCard from "../../components/EventCard";
 import EventGrid from "../../components/EventGrid";
+import HeroSpotlight from "../../components/HeroSpotlight";
 import HomeSearch from "../../components/HomeSearch";
 import RecentlyViewed from "../../components/RecentlyViewed";
 import { buttonClasses } from "../../components/ui/styles";
@@ -60,6 +61,8 @@ export default function Home() {
   const hasMore = (upcoming.data?.meta.total ?? 0) > events.length;
   const hot = (trending.data ?? []).slice(0, 4);
 
+  const spotlight = hot[0] ?? events[0];
+
   return (
     <>
       {/* hero */}
@@ -68,15 +71,18 @@ export default function Home() {
           aria-hidden="true"
           className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(227,38,54,0.28),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(201,164,92,0.18),transparent_50%)]"
         />
-        <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
-          <p className="mb-4 text-sm font-semibold tracking-[0.25em] text-gold uppercase">Live events across Kenya</p>
-          <h1 className="max-w-3xl text-4xl leading-tight font-extrabold text-fg sm:text-6xl">
-            Your World. <span className="text-brand">Your Moment.</span>
-          </h1>
-          <p className="mt-5 max-w-xl text-lg text-muted">
-            Find what is happening near you and get your tickets in minutes, paid by card or M-Pesa.
-          </p>
-          <HomeSearch />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.3fr_1fr]">
+          <div>
+            <p className="mb-4 text-sm font-semibold tracking-[0.25em] text-gold uppercase">Live events across Kenya</p>
+            <h1 className="max-w-3xl text-5xl leading-[1.05] font-extrabold tracking-tight text-fg sm:text-7xl">
+              Your World. <span className="block text-brand">Your Moment.</span>
+            </h1>
+            <p className="mt-5 max-w-xl text-lg text-muted">
+              Find what is happening near you and get your tickets in minutes, paid by card or M-Pesa.
+            </p>
+            <HomeSearch />
+          </div>
+          {spotlight ? <HeroSpotlight event={spotlight} /> : null}
         </div>
       </section>
 
