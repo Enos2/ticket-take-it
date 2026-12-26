@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { Check, Circle } from "lucide-react";
+import AuthShell from "../../components/AuthShell";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
@@ -67,10 +68,7 @@ export default function Register() {
   }
 
   return (
-    <div className="mx-auto flex max-w-md flex-col px-4 py-14 sm:py-20">
-      <h1 className="text-3xl font-extrabold text-fg">Create your account</h1>
-      <p className="mt-2 text-sm text-muted">It takes a minute, and you will need it to buy tickets.</p>
-
+    <AuthShell title="Create your account" intro="It takes a minute, and you will need it to buy tickets.">
       <Card className="mt-8 p-6 sm:p-8">
         <form onSubmit={onSubmit} className="space-y-5" noValidate>
           {error ? <Alert>{error}</Alert> : null}
@@ -145,7 +143,7 @@ export default function Register() {
           Sign in
         </Link>
       </p>
-    </div>
+    </AuthShell>
   );
 }
 // ==========================================

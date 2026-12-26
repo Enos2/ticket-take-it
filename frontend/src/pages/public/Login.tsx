@@ -5,6 +5,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
+import AuthShell from "../../components/AuthShell";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
@@ -72,12 +73,10 @@ export default function Login() {
 
   if (challenge) {
     return (
-      <div className="mx-auto flex max-w-md flex-col px-4 py-14 sm:py-20">
-        <h1 className="text-3xl font-extrabold text-fg">Enter your code</h1>
-        <p className="mt-2 text-sm text-muted">
-          {useRecovery ? "Enter one of the recovery codes you saved when you turned on two-factor sign-in." : "Open your authenticator app and enter the 6 digit code for Ticket Take It."}
-        </p>
-
+      <AuthShell
+        title="Enter your code"
+        intro={useRecovery ? "Enter one of the recovery codes you saved when you turned on two-factor sign-in." : "Open your authenticator app and enter the 6 digit code for Ticket Take It."}
+      >
         <Card className="mt-8 p-6 sm:p-8">
           <form onSubmit={onSubmitCode} className="space-y-5" noValidate>
             {error ? <Alert>{error}</Alert> : null}
@@ -116,15 +115,12 @@ export default function Login() {
             </button>
           </div>
         </Card>
-      </div>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="mx-auto flex max-w-md flex-col px-4 py-14 sm:py-20">
-      <h1 className="text-3xl font-extrabold text-fg">Welcome back</h1>
-      <p className="mt-2 text-sm text-muted">Sign in to see your tickets and orders.</p>
-
+    <AuthShell title="Welcome back" intro="Sign in to see your tickets and orders.">
       <Card className="mt-8 p-6 sm:p-8">
         <form onSubmit={onSubmit} className="space-y-5" noValidate>
           {error ? <Alert>{error}</Alert> : null}
@@ -165,7 +161,7 @@ export default function Login() {
           Create an account
         </Link>
       </p>
-    </div>
+    </AuthShell>
   );
 }
 // ==========================================

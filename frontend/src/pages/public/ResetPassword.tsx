@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CheckCircle2 } from "lucide-react";
+import AuthShell from "../../components/AuthShell";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
@@ -66,10 +67,7 @@ export default function ResetPassword() {
   }
 
   return (
-    <div className="mx-auto flex max-w-md flex-col px-4 py-14 sm:py-20">
-      <h1 className="text-3xl font-extrabold text-fg">Choose a new password</h1>
-      <p className="mt-2 text-sm text-muted">You will be signed out everywhere else once you save it.</p>
-
+    <AuthShell title="Choose a new password" intro="You will be signed out everywhere else once you save it.">
       <Card className="mt-8 p-6 sm:p-8">
         {done ? (
           <div className="flex flex-col items-center text-center">
@@ -107,7 +105,7 @@ export default function ResetPassword() {
           </form>
         )}
       </Card>
-    </div>
+    </AuthShell>
   );
 }
 // ==========================================

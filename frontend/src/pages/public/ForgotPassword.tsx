@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { MailCheck } from "lucide-react";
+import AuthShell from "../../components/AuthShell";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
@@ -36,10 +37,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="mx-auto flex max-w-md flex-col px-4 py-14 sm:py-20">
-      <h1 className="text-3xl font-extrabold text-fg">Forgot your password?</h1>
-      <p className="mt-2 text-sm text-muted">Enter your email and we will send you a link to choose a new one.</p>
-
+    <AuthShell title="Forgot your password?" intro="Enter your email and we will send you a link to choose a new one.">
       <Card className="mt-8 p-6 sm:p-8">
         {sent ? (
           <div className="flex flex-col items-center text-center">
@@ -65,7 +63,7 @@ export default function ForgotPassword() {
           Back to sign in
         </Link>
       </p>
-    </div>
+    </AuthShell>
   );
 }
 // ==========================================
