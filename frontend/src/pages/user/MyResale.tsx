@@ -1,7 +1,6 @@
 // ==========================================
-// NOTE IN THE NEW LOOK THERE MUST BE SEPERATION OF THEMS
 // FILE: frontend/src/pages/user/MyResale.tsx
-// PURPOSE: Tickets the signed-in person put up for resale: earnings, what is for sale, what sold and what they will receive.
+// PURPOSE: Tickets the signed-in person put up for resale: earnings, then what is for sale, what sold and what was cancelled, each in its own panel.
 // ==========================================
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -25,6 +24,12 @@ const TONE: Record<ResaleListingStatus, "neutral" | "gold" | "brand" | "ok"> = {
   SOLD: "ok",
   CANCELLED: "neutral",
 };
+
+const SECTIONS: { title: string; statuses: ResaleListingStatus[]; accent: string }[] = [
+  { title: "For sale now", statuses: ["ACTIVE", "RESERVED"], accent: "border-t-gold" },
+  { title: "Sold", statuses: ["SOLD"], accent: "border-t-ok" },
+  { title: "Cancelled", statuses: ["CANCELLED"], accent: "border-t-muted" },
+];
 
 // Money from sold listings, added up for each currency on its own.
 function Earnings({ listings }: { listings: MyListing[] }) {
@@ -159,13 +164,27 @@ export default function MyResale() {
     <div className="space-y-4">
       {error ? <Alert>{error}</Alert> : null}
       <Earnings listings={listings} />
-      <ul className="space-y-3">
-        {listings.map((listing) => (
-          <li key={listing.id}>
-            <Row listing={listing} onCancel={(id) => cancel.mutate(id)} cancelling={cancel.isPending && cancel.variables === listing.id} />
-          </li>
-        ))}
-      </ul>
+
+      {/* each kind of listing gets its own panel, so they never run together */}
+      {SECTIONS.map((section) => {
+        const rows = listings.filter((l) => section.statuses.includes(l.status));
+        if (rows.length === 0) return null;
+        return (
+          <section key={section.title} className={`rounded-3xl border border-line border-t-4 ${section.accent} bg-panel/40 p-4 sm:p-6`}>
+            <h2 className="mb-4 flex items-center gap-3 text-lg font-bold text-fg">
+              {section.title}
+              <Badge>{rows.length}</Badge>
+            </h2>
+            <ul className="space-y-4">
+              {rows.map((listing) => (
+                <li key={listing.id}>
+                  <Row listing={listing} onCancel={(id) => cancel.mutate(id)} cancelling={cancel.isPending && cancel.variables === listing.id} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }

@@ -1,10 +1,11 @@
 // ==========================================
 // FILE: frontend/src/components/layout/MainLayout.tsx
-// PURPOSE: Page frame for the public site: skip link, navigation, banners, content, event reporting, footer and back to top.
+// PURPOSE: Page frame for the public site: skip link, navigation, banners, checkout steps, content, event reporting, footer and back to top.
 // ==========================================
 import { useEffect } from "react";
 import { Outlet, useLocation, useNavigationType } from "react-router-dom";
 import BackToTop from "../BackToTop";
+import CheckoutSteps from "../CheckoutSteps";
 import EmailBanner from "../EmailBanner";
 import Footer from "../Footer";
 import Navbar from "../Navbar";
@@ -34,6 +35,7 @@ export default function MainLayout() {
       <EmailBanner />
       <PendingOrderBanner />
       <PaidShareBanner />
+      {/^\/checkout\/(?!complete)/.test(pathname) ? <CheckoutSteps /> : null}
       <main id="content" tabIndex={-1} className="flex-1 focus:outline-none">
         <Outlet />
       </main>

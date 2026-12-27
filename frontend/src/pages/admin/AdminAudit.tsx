@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/pages/admin/AdminAudit.tsx
-// PURPOSE: The audit log: who did what, and when, with a CSV export.
+// PURPOSE: The audit log: who did what, and when, with blocked attempts and a CSV export.
 // ==========================================
 import { useState } from "react";
 import { ScrollText } from "lucide-react";
@@ -29,6 +29,7 @@ const GROUPS = [
   { label: "Payments", value: "payment." },
   { label: "Payouts", value: "payout." },
   { label: "Emails", value: "email." },
+  { label: "Blocked attempts", value: "security." },
 ];
 
 export default function AdminAudit() {

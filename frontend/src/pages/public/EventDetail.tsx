@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/pages/public/EventDetail.tsx
-// PURPOSE: One event: details, organiser, save and share, seat map and ticket selection, resale tickets, and similar events.
+// PURPOSE: One event: details, organiser, save and share, seat map and ticket selection (not for admins), resale tickets, and similar events.
 // ==========================================
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -22,6 +22,7 @@ import EmptyState from "../../components/ui/EmptyState";
 import { PageSpinner } from "../../components/ui/Spinner";
 import { buttonClasses } from "../../components/ui/styles";
 import { ApiRequestError, api, errorMessage } from "../../lib/api";
+import { useAuth } from "../../lib/authStore";
 import { eventTiming } from "../../lib/eventTiming";
 import { formatDate, formatTime } from "../../lib/format";
 import { recordView } from "../../lib/recent";
@@ -31,6 +32,7 @@ import type { EventSummary } from "../../lib/types";
 
 export default function EventDetail() {
   const { slug } = useParams<{ slug: string }>();
+  const isAdmin = useAuth((s) => s.user?.role === "ADMIN");
 
   const query = useQuery({
     queryKey: ["event", slug],
@@ -137,7 +139,7 @@ export default function EventDetail() {
           ) : null}
 
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            {tickets.length > 0 ? (
+            {tickets.length > 0 && !isAdmin ? (
               <a href="#tickets" className={`${buttonClasses("primary")} lg:hidden`}>
                 Get tickets
               </a>
@@ -155,7 +157,9 @@ export default function EventDetail() {
           <h2 id="tickets" className="mt-10 mb-4 scroll-mt-24 text-sm font-semibold tracking-widest text-gold uppercase">
             Tickets
           </h2>
-          {tickets.length === 0 ? (
+          {isAdmin ? (
+            <Alert variant="info">Admin accounts can't buy or reserve tickets. This protects organisers and buyers from insider interference.</Alert>
+          ) : tickets.length === 0 ? (
             <Card className="p-6 text-sm text-muted">Tickets for this event are not on sale yet.</Card>
           ) : seatMap.isPending ? (
             <p className="text-sm text-muted">Loading tickets...</p>
@@ -172,7 +176,7 @@ export default function EventDetail() {
           )}
 
           {/* tickets other fans are reselling, when the organiser allows it */}
-          <ResaleListings event={event} />
+          {isAdmin ? null : <ResaleListings event={event} />}
         </div>
 
         {/* details */}

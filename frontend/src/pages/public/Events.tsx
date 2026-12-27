@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/pages/public/Events.tsx
-// PURPOSE: Every upcoming event, with search, filters and sorting. The filters live in the page address, so links can be shared.
+// PURPOSE: Every upcoming event, with category buttons, search, filters and sorting. The filters live in the page address, so links can be shared.
 // ==========================================
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -8,10 +8,11 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { SearchX, SlidersHorizontal, X } from "lucide-react";
 import EventGrid from "../../components/EventGrid";
 import Button from "../../components/ui/Button";
+import Chips from "../../components/ui/Chips";
 import EmptyState from "../../components/ui/EmptyState";
 import { Field, SelectField } from "../../components/ui/Field";
 import SearchInput from "../../components/ui/SearchInput";
-import { CATEGORY_LABEL } from "../../lib/categories";
+import { CATEGORY_LABEL, CATEGORY_OPTIONS } from "../../lib/categories";
 import { api } from "../../lib/api";
 import { cx } from "../../lib/cx";
 import { formatDate } from "../../lib/format";
@@ -50,6 +51,7 @@ export default function Events() {
 
   const [params, setParams] = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
 
   const get = (key: string) => params.get(key) ?? "";
   const q = get("q");
@@ -125,11 +127,15 @@ export default function Events() {
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      <div className="mb-8">
+      <div className="mb-6 rounded-3xl border border-line bg-[radial-gradient(circle_at_15%_20%,rgba(227,38,54,0.3),transparent_60%),radial-gradient(circle_at_90%_90%,rgba(201,164,92,0.18),transparent_55%)] p-8">
         <h1 className="text-3xl font-extrabold text-fg sm:text-4xl">Events</h1>
         <p className="mt-2 text-sm text-muted">
           {query.isSuccess ? `${total} ${total === 1 ? "event" : "events"} found.` : "Find something to go to."}
         </p>
+      </div>
+
+      <div className="mb-6">
+        <Chips label="Category" options={[{ label: "All", value: "" }, ...CATEGORY_OPTIONS]} value={category} onChange={(value) => update({ category: value })} />
       </div>
 
       <div className="mb-6 grid gap-4 md:grid-cols-[1fr_14rem_auto] md:items-end">
@@ -155,15 +161,7 @@ export default function Events() {
       </div>
 
       <div className={cx("mb-6 rounded-2xl border border-line bg-panel p-5", showFilters ? "block" : "hidden", "md:block")}>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <SelectField label="Category" value={category} onChange={(e) => update({ category: e.target.value })}>
-            <option value="">Any category</option>
-            {(options.data?.categories ?? []).map((c) => (
-              <option key={c.value} value={c.value}>
-                {CATEGORY_LABEL[c.value] ?? c.value} ({c.count})
-              </option>
-            ))}
-          </SelectField>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <SelectField label="City" value={city} onChange={(e) => update({ city: e.target.value })}>
             <option value="">Any city</option>
             {(options.data?.cities ?? []).map((c) => (
@@ -231,6 +229,18 @@ export default function Events() {
           ))}
           <button type="button" onClick={clearAll} className="px-2 text-sm text-muted underline-offset-4 hover:text-fg hover:underline">
             Clear all
+          </button>
+          <button
+            type="button"
+            className="px-2 text-sm font-semibold text-gold underline-offset-4 hover:underline"
+            onClick={() => {
+              navigator.clipboard
+                .writeText(window.location.href)
+                .then(() => setCopied(window.location.href))
+                .catch(() => setCopied(null));
+            }}
+          >
+            {copied === window.location.href ? "Link copied" : "Copy search link"}
           </button>
         </div>
       ) : null}

@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/components/TicketCard.tsx
-// PURPOSE: One ticket with its QR code, seat, directions, PDF download and an Add to calendar menu, shown to the person who holds it.
+// PURPOSE: One ticket, styled like a ticket stub: QR code, seat, directions, PDF download and Add to calendar.
 // ==========================================
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -49,6 +49,7 @@ export default function TicketCard({
 
   return (
     <Card className="overflow-hidden">
+      <div className={cx("h-1.5", status === "VALID" ? "bg-linear-to-r from-brand via-gold to-brand" : "bg-line")} aria-hidden="true" />
       <div className="flex flex-col sm:flex-row">
         <div className="flex-1 p-5">
           <div className="flex flex-wrap items-center gap-2">
@@ -56,8 +57,8 @@ export default function TicketCard({
             <span className="text-xs text-muted">Ticket {ticketId.slice(-6).toUpperCase()}</span>
           </div>
 
-          <h3 className="mt-3 text-lg leading-snug font-bold text-fg">{eventTitle}</h3>
-          <p className="text-sm font-medium text-gold">{ticketName}</p>
+          <h3 className="mt-3 text-2xl leading-tight font-extrabold text-fg">{eventTitle}</h3>
+          <p className="mt-1 text-sm font-bold tracking-widest text-gold uppercase">{ticketName}</p>
 
           <ul className="mt-3 space-y-1.5 text-sm text-muted">
             {startsAt ? (
@@ -110,7 +111,11 @@ export default function TicketCard({
           {orderReference ? <p className="mt-3 text-xs text-muted">Order {orderReference}</p> : null}
         </div>
 
-        <div className="flex flex-col items-center justify-center gap-2 border-t border-dashed border-line bg-ink p-5 sm:w-60 sm:border-t-0 sm:border-l">
+        <div className="relative flex flex-col items-center justify-center gap-2 border-t-2 border-dashed border-line bg-ink p-5 sm:w-60 sm:border-t-0 sm:border-l-2">
+          {/* the two notches where a paper ticket would tear */}
+          <span className="absolute -top-3 -left-3 size-6 rounded-full bg-ink" aria-hidden="true" />
+          <span className="absolute -top-3 -right-3 size-6 rounded-full bg-ink sm:top-auto sm:right-auto sm:-bottom-3 sm:-left-3" aria-hidden="true" />
+
           {status === "VOID" ? (
             <p className="max-w-40 text-center text-sm text-muted">This ticket is no longer valid.</p>
           ) : (

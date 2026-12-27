@@ -10,11 +10,11 @@ import SellerOverview from "../../components/seller/SellerOverview";
 import Alert from "../../components/ui/Alert";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
+import Chips from "../../components/ui/Chips";
 import EmptyState from "../../components/ui/EmptyState";
 import { PageSpinner } from "../../components/ui/Spinner";
 import { buttonClasses } from "../../components/ui/styles";
 import { api, errorMessage } from "../../lib/api";
-import { cx } from "../../lib/cx";
 import { formatDateTime } from "../../lib/format";
 import { displayStatus } from "../../lib/seller";
 import { useTitle } from "../../lib/useTitle";
@@ -42,8 +42,12 @@ function EventRow({ event }: { event: SellerEventListItem }) {
     <li>
       <Link
         to={`/seller/events/${event.id}`}
-        className="group flex items-center gap-4 rounded-2xl border border-line bg-panel p-5 transition-colors hover:border-gold/60"
+        className="group flex items-center gap-4 rounded-2xl border border-line bg-panel p-5 shadow-lg shadow-black/30 transition-colors hover:border-gold/60"
       >
+        <div className="relative hidden h-24 w-40 shrink-0 overflow-hidden rounded-xl bg-[radial-gradient(circle_at_30%_20%,rgba(227,38,54,0.45),transparent_60%),radial-gradient(circle_at_80%_80%,rgba(201,164,92,0.3),transparent_55%)] sm:block">
+          {event.bannerUrl ? <img src={event.bannerUrl} alt="" loading="lazy" className="size-full object-cover" /> : null}
+        </div>
+
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="truncate font-semibold text-fg">{event.title}</h2>
@@ -109,22 +113,7 @@ export default function SellerDashboard() {
       <SellerOverview />
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter events">
-          {FILTERS.map((f) => (
-            <button
-              key={f.label}
-              type="button"
-              onClick={() => setFilter(f.value)}
-              aria-pressed={filter === f.value}
-              className={cx(
-                "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
-                filter === f.value ? "border-gold bg-gold/10 text-gold" : "border-line text-muted hover:text-fg"
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+        <Chips label="Filter events" options={FILTERS} value={filter} onChange={setFilter} />
 
         <Link to="/seller/events/new" className={buttonClasses("primary")}>
           <Plus className="size-4" aria-hidden="true" />

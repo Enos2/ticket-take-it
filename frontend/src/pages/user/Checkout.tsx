@@ -1,5 +1,4 @@
 // ==========================================
-//  NOTE CHANGE THE DESIGHN OF THE FRONT END TO A MORDAN LOOK
 // FILE: frontend/src/pages/user/Checkout.tsx
 // PURPOSE: Pay for a held order with Paystack (card or mobile money), a card through Stripe, or an M-Pesa prompt.
 // ==========================================
@@ -202,8 +201,11 @@ export default function Checkout() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <h1 className="text-3xl font-extrabold text-fg">Checkout</h1>
-      <p className="mt-1 text-sm text-muted">Order {order.reference}</p>
+      <h1 className="text-4xl font-extrabold tracking-tight text-fg">Checkout</h1>
+      <p className="mt-2 inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1 text-xs text-muted">
+        <ShieldCheck className="size-3.5 text-ok" aria-hidden="true" />
+        Secure payment · Order {order.reference}
+      </p>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-5">
         {/* payment */}
@@ -259,8 +261,8 @@ export default function Checkout() {
                       <label
                         key={option.id}
                         className={cx(
-                          "flex cursor-pointer gap-4 rounded-xl border p-4 transition-colors",
-                          selected === option.id ? "border-gold bg-gold/5" : "border-line hover:border-muted"
+                          "flex cursor-pointer gap-4 rounded-2xl border p-5 transition-all",
+                          selected === option.id ? "border-gold bg-gold/10 ring-4 ring-gold/15" : "border-line hover:border-muted"
                         )}
                       >
                         <input
@@ -323,7 +325,7 @@ export default function Checkout() {
 
         {/* summary */}
         <aside className="lg:col-span-2">
-          <Card className="p-6 lg:sticky lg:top-28">
+          <Card className="bg-[radial-gradient(circle_at_100%_0%,rgba(227,38,54,0.18),transparent_55%)] p-6 lg:sticky lg:top-28">
             <h2 className="text-lg font-bold text-fg">Order summary</h2>
             <p className="mt-1 text-sm text-gold">{orderTitle(order)}</p>
 
@@ -346,11 +348,11 @@ export default function Checkout() {
             ) : null}
             <div className="mt-5 flex items-baseline justify-between">
               <span className="text-sm text-muted">Total</span>
-              <span className="text-2xl font-extrabold text-fg">{total}</span>
+              <span className="text-4xl font-extrabold tracking-tight text-fg tabular-nums">{total}</span>
             </div>
 
             {secondsLeft !== null && !expired ? (
-              <p className="mt-5 flex items-center gap-2 rounded-lg bg-ink p-3 text-sm text-muted">
+              <p className="mt-5 flex items-center justify-center gap-2 rounded-full border border-gold/40 bg-gold/10 p-3 text-sm text-muted">
                 <Clock className="size-4 shrink-0 text-gold" aria-hidden="true" />
                 Tickets held for <span className="font-semibold text-fg tabular-nums">{formatCountdown(secondsLeft)}</span>
               </p>

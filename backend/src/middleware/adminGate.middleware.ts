@@ -1,16 +1,18 @@
 // ==========================================
 // FILE: backend/src/middleware/adminGate.middleware.ts
-// PURPOSE: Stops insider interference: admins can't buy, reserve or receive tickets.
+// PURPOSE: Stops insider interference: admins can't buy, reserve or receive tickets. Attempts are recorded.
 // ==========================================
 import { Router, Request, Response, NextFunction } from "express";
 import { prisma } from "../config/database";
 import { ApiError } from "../utils/ApiError";
+import { audit } from "../modules/system/audit.service";
 import { authenticate } from "./auth.middleware";
 
 const gate = Router();
 
-function noAdmins(req: Request, _res: Response, next: NextFunction) {
+async function noAdmins(req: Request, _res: Response, next: NextFunction) {
   if (req.user?.role === "ADMIN") {
+    await audit(req, { action: "security.admin_blocked", summary: `Admin blocked from ${req.method} ${req.path}` });
     return next(ApiError.forbidden("Admin accounts can't buy, reserve or receive tickets."));
   }
   return next();
@@ -26,6 +28,7 @@ async function noAdminRecipient(req: Request, _res: Response, next: NextFunction
       where: { role: "ADMIN", email: { equals: email.trim(), mode: "insensitive" } },
       select: { id: true },
     });
+    if (admin) await audit(req, { action: "security.admin_recipient_blocked", summary: `Tried to send tickets to an admin account: ${email.trim()}` });
     return next(admin ? ApiError.forbidden("Tickets can't be sent to this account.") : undefined);
   } catch (err) {
     return next(err);
