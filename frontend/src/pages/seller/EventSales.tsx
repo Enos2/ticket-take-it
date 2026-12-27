@@ -1,12 +1,13 @@
 // ==========================================
 // FILE: frontend/src/pages/seller/EventSales.tsx
-// PURPOSE: How an event is selling: totals, tickets and revenue per day, each ticket type, and promo code use.
+// PURPOSE: How an event is selling: totals, a forecast, tickets and revenue per day, each ticket type, and promo code use.
 // ==========================================
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BarChart3, Banknote, ScanLine, Ticket, Users } from "lucide-react";
 import SalesChart from "../../components/seller/SalesChart";
+import SalesForecast from "../../components/seller/SalesForecast";
 import type { Metric } from "../../components/seller/SalesChart";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
@@ -103,6 +104,8 @@ export default function EventSales() {
           hint={s.rating ? `Rated ${s.rating.average?.toFixed(1)} from ${s.rating.count} ${s.rating.count === 1 ? "review" : "reviews"}` : undefined}
         />
       </div>
+
+      <SalesForecast data={query.data} startsAt={event.startsAt} />
 
       <Card className="p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

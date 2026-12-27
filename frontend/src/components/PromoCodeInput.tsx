@@ -31,7 +31,10 @@ export default function PromoCodeInput({ eventId, items, applied, onApplied, onC
       setCode("");
       onApplied(result);
     },
-    onError: (err) => setError(errorMessage(err)),
+    onError: (err, value) => {
+      setCode(value); // keep the code visible, for example when more tickets are needed
+      setError(errorMessage(err));
+    },
   });
 
   // A code from a shared link is applied by itself, and again whenever the basket changes.
@@ -40,7 +43,6 @@ export default function PromoCodeInput({ eventId, items, applied, onApplied, onC
   useEffect(() => {
     const shared = sharedPromoFor(window.location.pathname);
     if (!shared || !needsCheck) return;
-    setCode(shared); // stays visible if the check fails, for example when more tickets are needed
     check.mutate(shared);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [basket, needsCheck]);

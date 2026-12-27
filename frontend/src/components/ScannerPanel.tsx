@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/components/ScannerPanel.tsx
-// PURPOSE: The camera scanner and manual code entry. Checks each code against the server and shows the result.
+// PURPOSE: The camera scanner and manual code entry. Checks each code against the server and shows the result, with sound and a running tally.
 // ==========================================
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -13,6 +13,7 @@ import { Field } from "./ui/Field";
 import { errorMessage } from "../lib/api";
 import { doorApi } from "../lib/doorTypes";
 import type { ScanResult, ScanStatus } from "../lib/doorTypes";
+import { enableScanSound, playScanSound } from "../lib/scanSound";
 
 interface Props {
   eventId: string;
@@ -35,6 +36,9 @@ export default function ScannerPanel({ eventId, gate }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [manual, setManual] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sound, setSound] = useState(false);
+  const [tally, setTally] = useState({ admitted: 0, refused: 0 });
+  const soundRef = useRef(false);
 
   // The camera callback outlives renders, so it reads the latest values through refs.
   const eventIdRef = useRef(eventId);
@@ -63,6 +67,9 @@ export default function ScannerPanel({ eventId, gate }: Props) {
       const res = await doorApi.scan({ code: trimmed, eventId: eventIdRef.current, gate: gateRef.current });
       setResult(res);
       setError(null);
+      const ok = res.status === "valid";
+      setTally((t) => (ok ? { ...t, admitted: t.admitted + 1 } : { ...t, refused: t.refused + 1 }));
+      if (soundRef.current) playScanSound(ok);
       // A short buzz for a good ticket, a double buzz for a problem.
       if (navigator.vibrate) navigator.vibrate(res.status === "valid" ? 60 : [120, 60, 120]);
     } catch (err) {
@@ -114,6 +121,25 @@ export default function ScannerPanel({ eventId, gate }: Props) {
 
   return (
     <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <p className="text-muted">
+          This phone: <span className="font-bold text-ok">{tally.admitted} admitted</span>, <span className="font-bold text-brand">{tally.refused} refused</span>
+        </p>
+        <Button
+          size="sm"
+          variant="secondary"
+          aria-pressed={sound}
+          onClick={() => {
+            // Browsers only allow sound after a tap, so it is switched on from here.
+            const next = !sound && enableScanSound();
+            soundRef.current = next;
+            setSound(next);
+          }}
+        >
+          Sound {sound ? "on" : "off"}
+        </Button>
+      </div>
+
       <Card className="overflow-hidden">
         <div id={REGION_ID} className="min-h-[280px] w-full" />
       </Card>

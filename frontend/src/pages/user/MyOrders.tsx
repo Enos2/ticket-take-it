@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/pages/user/MyOrders.tsx
-// PURPOSE: Every order the signed-in person has placed, with search and CSV export.
+// PURPOSE: Every order the signed-in person has placed, with status filters, search and CSV export.
 // ==========================================
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -9,6 +9,7 @@ import { ChevronRight, Receipt } from "lucide-react";
 import OrderStatusBadge from "../../components/OrderStatusBadge";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
+import Chips from "../../components/ui/Chips";
 import EmptyState from "../../components/ui/EmptyState";
 import SearchInput from "../../components/ui/SearchInput";
 import { PageSpinner } from "../../components/ui/Spinner";
@@ -19,6 +20,22 @@ import { formatDateTime, formatMoney } from "../../lib/format";
 import { isResaleOrder, isUnpaid, orderTitle } from "../../lib/orders";
 import { useTitle } from "../../lib/useTitle";
 import type { Order } from "../../lib/types";
+
+type Filter = "all" | "unpaid" | "paid" | "refunded";
+
+const FILTERS: { label: string; value: Filter }[] = [
+  { label: "All", value: "all" },
+  { label: "To pay", value: "unpaid" },
+  { label: "Paid", value: "paid" },
+  { label: "Refunded", value: "refunded" },
+];
+
+function inFilter(order: Order, filter: Filter): boolean {
+  if (filter === "unpaid") return isUnpaid(order.status);
+  if (filter === "paid") return order.status === "PAID";
+  if (filter === "refunded") return order.status === "REFUNDED";
+  return true;
+}
 
 const ticketCount = (order: Order) => order.items.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -38,6 +55,7 @@ function exportOrders(orders: Order[]) {
 export default function MyOrders() {
   useTitle("My orders");
   const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
 
   const query = useQuery({
     queryKey: ["my-orders"],
@@ -75,10 +93,12 @@ export default function MyOrders() {
   }
 
   const term = search.trim().toLowerCase();
-  const shown = term ? orders.filter((o) => `${orderTitle(o)} ${o.reference}`.toLowerCase().includes(term)) : orders;
+  const shown = orders.filter((o) => inFilter(o, filter) && `${orderTitle(o)} ${o.reference}`.toLowerCase().includes(term));
 
   return (
     <div className="space-y-4">
+      <Chips label="Filter orders" options={FILTERS} value={filter} onChange={setFilter} />
+
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-52 flex-1">
           <SearchInput label="Search orders" value={search} onChange={setSearch} placeholder="Event name or order reference" />
@@ -88,7 +108,7 @@ export default function MyOrders() {
         </Button>
       </div>
 
-      {shown.length === 0 ? <p className="text-sm text-muted">No orders match your search.</p> : null}
+      {shown.length === 0 ? <p className="text-sm text-muted">No orders match. Try another filter or search.</p> : null}
 
       <ul className="space-y-3">
         {shown.map((order) => {
