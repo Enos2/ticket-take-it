@@ -12,9 +12,11 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { captureSharedPromo } from "./lib/promoLink";
 import { installErrorReporting } from "./lib/reportError";
 import { queryClient } from "./lib/queryClient";
+import { reloadOnStaleBuild } from "./lib/staleBuild";
 
 installErrorReporting();
 captureSharedPromo();
+reloadOnStaleBuild();
 
 // Only in the built site, so it never gets in the way during development.
 if (import.meta.env.PROD && "serviceWorker" in navigator) {

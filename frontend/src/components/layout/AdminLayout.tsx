@@ -3,12 +3,13 @@
 // PURPOSE: Frame for the admin area, with tabs that show how much work is waiting. An admin without two-factor is sent to set it up first.
 // ==========================================
 import { useQuery } from "@tanstack/react-query";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
 import type { AdminStats } from "../../lib/adminTypes";
 import type { OwedProceeds } from "../../lib/resale";
+import ReviewWarnings from "../admin/ReviewWarnings";
 import Button from "../ui/Button";
 import Card from "../ui/Card";
 
@@ -29,6 +30,7 @@ function Count({ value }: { value: number | undefined }) {
 
 export default function AdminLayout() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   // The server refuses the admin area until two-factor is on, so there is no point asking it for numbers before then.
   const mustSetUpTwoFactor = useAuth((s) => s.user?.twoFactorRequired === true);
 
@@ -93,6 +95,8 @@ export default function AdminLayout() {
           </NavLink>
         ))}
       </nav>
+
+      {pathname === "/admin/events" ? <ReviewWarnings /> : null}
 
       <Outlet />
     </div>
