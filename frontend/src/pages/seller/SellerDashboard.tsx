@@ -44,7 +44,7 @@ function EventRow({ event }: { event: SellerEventListItem }) {
         to={`/seller/events/${event.id}`}
         className="group flex items-center gap-4 rounded-2xl border border-line bg-panel p-5 shadow-lg shadow-black/30 transition-colors hover:border-gold/60"
       >
-        <div className="relative hidden h-24 w-40 shrink-0 overflow-hidden rounded-xl bg-[radial-gradient(circle_at_30%_20%,rgba(227,38,54,0.45),transparent_60%),radial-gradient(circle_at_80%_80%,rgba(201,164,92,0.3),transparent_55%)] sm:block">
+        <div className="relative hidden h-24 w-40 shrink-0 overflow-hidden rounded-xl bg-[radial-gradient(circle_at_30%_20%,rgba(var(--glow-a),0.45),transparent_60%),radial-gradient(circle_at_80%_80%,rgba(var(--glow-b),0.3),transparent_55%)] sm:block">
           {event.bannerUrl ? <img src={event.bannerUrl} alt="" loading="lazy" className="size-full object-cover" /> : null}
         </div>
 

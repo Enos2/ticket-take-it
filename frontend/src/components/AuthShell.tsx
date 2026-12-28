@@ -14,7 +14,7 @@ const POINTS = [
 export default function AuthShell({ title, intro, children }: { title: string; intro: string; children: ReactNode }) {
   return (
     <div className="mx-auto grid max-w-5xl items-center gap-12 px-4 py-12 sm:px-6 sm:py-20 lg:grid-cols-2">
-      <aside className="hidden rounded-3xl border border-line bg-[radial-gradient(circle_at_20%_15%,rgba(227,38,54,0.4),transparent_60%),radial-gradient(circle_at_85%_90%,rgba(201,164,92,0.25),transparent_55%)] p-10 lg:block">
+      <aside className="hidden rounded-3xl border border-line bg-[radial-gradient(circle_at_20%_15%,rgba(var(--glow-a),0.4),transparent_60%),radial-gradient(circle_at_85%_90%,rgba(var(--glow-b),0.25),transparent_55%)] p-10 lg:block">
         <p className="text-4xl leading-tight font-extrabold text-fg">
           Your World. <span className="block text-brand">Your Moment.</span>
         </p>

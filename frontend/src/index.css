@@ -1,29 +1,82 @@
 ﻿/* ==========================================
    FILE: frontend/src/index.css
-   PURPOSE: Global stylesheet: the Ticket Take It colours, font and base styles.
+   PURPOSE: Global stylesheet: one colour theme each for buyers, sellers and admins.
    ========================================== */
 @import "tailwindcss";
 
-/* Each name here creates classes such as bg-panel, text-fg and border-line. */
+/* Buyers and public pages: orange and black. "gold" is the accent colour in every theme. */
 @theme {
-  --color-ink: #0b0b0d;
-  --color-panel: #18181b;
-  --color-panel-2: #232327;
-  --color-line: #2f2f35;
-  --color-fg: #f5f5f5;
-  --color-muted: #a1a1aa;
-  --color-brand: #e32636;
-  --color-brand-hover: #c51f2e;
-  --color-gold: #c9a45c;
+  --color-ink: #0c0a09;
+  --color-panel: #1a1512;
+  --color-panel-2: #261e18;
+  --color-line: #3a2d22;
+  --color-fg: #faf7f5;
+  --color-muted: #b0a49b;
+  --color-brand: #e85d04;
+  --color-brand-hover: #c2410c;
+  --color-gold: #ff9f1c;
   --color-ok: #34d399;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
 }
 
-@layer base {
-  :root {
-    color-scheme: dark;
-  }
+:root {
+  --glow-a: 232, 93, 4;
+  --glow-b: 255, 159, 28;
+  color-scheme: dark;
+}
 
+/* Sellers and door staff: luminous blue and black */
+:root[data-theme="seller"] {
+  --color-ink: #04060d;
+  --color-panel: #0b1120;
+  --color-panel-2: #121b31;
+  --color-line: #1f2d4d;
+  --color-fg: #f2f6ff;
+  --color-muted: #93a3c2;
+  --color-brand: #1d63ff;
+  --color-brand-hover: #124ad1;
+  --color-gold: #3ec5ff;
+  --glow-a: 29, 99, 255;
+  --glow-b: 62, 197, 255;
+}
+
+/* Admin: white and yellow */
+:root[data-theme="admin"] {
+  color-scheme: light;
+  --color-ink: #ffffff;
+  --color-panel: #fffdf2;
+  --color-panel-2: #fef6c7;
+  --color-line: #f1df8a;
+  --color-fg: #1c1917;
+  --color-muted: #57534e;
+  --color-brand: #facc15;
+  --color-brand-hover: #eab308;
+  --color-gold: #8a5a00;
+  --color-ok: #047857;
+  --glow-a: 250, 204, 21;
+  --glow-b: 253, 224, 71;
+}
+
+/* Yellow is too light for white lettering, or for text on white */
+[data-theme="admin"] .bg-brand,
+[data-theme="admin"] .hover\:bg-brand:hover {
+  color: #1c1917;
+}
+
+[data-theme="admin"] .text-brand {
+  color: #a16207;
+}
+
+[data-theme="admin"] .shadow-lg {
+  --tw-shadow-color: rgb(120 90 0 / 0.12);
+}
+
+/* The wordmark has white lettering */
+[data-theme="admin"] img[src="/logo-wordmark.png"] {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+@layer base {
   body {
     background-color: var(--color-ink);
     color: var(--color-fg);
@@ -42,7 +95,7 @@
   }
 
   ::selection {
-    background-color: var(--color-brand);
+    background-color: var(--color-brand-hover);
     color: #ffffff;
   }
 }

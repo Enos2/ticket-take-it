@@ -23,7 +23,7 @@ const PAGE = { width: 595.28, height: 841.89 };
 const MARGIN = 48;
 const CONTENT_WIDTH = PAGE.width - MARGIN * 2;
 
-const COLOR = { ink: "#0b0b0d", gold: "#c9a45c", goldDark: "#8a6d2b", text: "#16161a", muted: "#6b6b73", line: "#d9d9de" };
+const COLOR = { ink: "#0b0b0d", gold: "#ff9f1c", goldDark: "#b45309", text: "#16161a", muted: "#6b6b73", line: "#d9d9de" };
 
 // The built-in PDF fonts only know Western European text. Anything else would print as garbage, so it becomes "?".
 const safe = (text: string) =>

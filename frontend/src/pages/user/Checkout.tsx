@@ -325,7 +325,7 @@ export default function Checkout() {
 
         {/* summary */}
         <aside className="lg:col-span-2">
-          <Card className="bg-[radial-gradient(circle_at_100%_0%,rgba(227,38,54,0.18),transparent_55%)] p-6 lg:sticky lg:top-28">
+          <Card className="bg-[radial-gradient(circle_at_100%_0%,rgba(var(--glow-a),0.18),transparent_55%)] p-6 lg:sticky lg:top-28">
             <h2 className="text-lg font-bold text-fg">Order summary</h2>
             <p className="mt-1 text-sm text-gold">{orderTitle(order)}</p>
 

@@ -87,7 +87,7 @@ export default function Organizer() {
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      <Card className="flex flex-col gap-6 bg-[radial-gradient(circle_at_10%_0%,rgba(227,38,54,0.28),transparent_55%),radial-gradient(circle_at_95%_100%,rgba(201,164,92,0.18),transparent_55%)] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+      <Card className="flex flex-col gap-6 bg-[radial-gradient(circle_at_10%_0%,rgba(var(--glow-a),0.28),transparent_55%),radial-gradient(circle_at_95%_100%,rgba(var(--glow-b),0.18),transparent_55%)] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
         <div
           className="flex size-24 shrink-0 items-center justify-center rounded-full border-2 border-gold bg-panel-2 text-4xl font-extrabold text-gold uppercase"
           aria-hidden="true"

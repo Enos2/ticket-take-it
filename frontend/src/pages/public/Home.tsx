@@ -69,7 +69,7 @@ export default function Home() {
       <section className="relative overflow-hidden border-b border-line">
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(227,38,54,0.28),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(201,164,92,0.18),transparent_50%)]"
+          className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(var(--glow-a),0.28),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(var(--glow-b),0.18),transparent_50%)]"
         />
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.3fr_1fr]">
           <div>

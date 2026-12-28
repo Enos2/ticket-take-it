@@ -127,7 +127,7 @@ export default function Events() {
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      <div className="mb-6 rounded-3xl border border-line bg-[radial-gradient(circle_at_15%_20%,rgba(227,38,54,0.3),transparent_60%),radial-gradient(circle_at_90%_90%,rgba(201,164,92,0.18),transparent_55%)] p-8">
+      <div className="mb-6 rounded-3xl border border-line bg-[radial-gradient(circle_at_15%_20%,rgba(var(--glow-a),0.3),transparent_60%),radial-gradient(circle_at_90%_90%,rgba(var(--glow-b),0.18),transparent_55%)] p-8">
         <h1 className="text-3xl font-extrabold text-fg sm:text-4xl">Events</h1>
         <p className="mt-2 text-sm text-muted">
           {query.isSuccess ? `${total} ${total === 1 ? "event" : "events"} found.` : "Find something to go to."}

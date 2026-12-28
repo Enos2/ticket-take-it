@@ -15,7 +15,7 @@ export default function HeroSpotlight({ event }: { event: EventSummary }) {
 
   return (
     <Link to={`/events/${event.slug}`} className="group block overflow-hidden rounded-3xl border border-line bg-panel shadow-2xl shadow-brand/20">
-      <div className="relative aspect-4/3 bg-[radial-gradient(circle_at_30%_20%,rgba(227,38,54,0.45),transparent_60%),radial-gradient(circle_at_80%_80%,rgba(201,164,92,0.3),transparent_55%)]">
+      <div className="relative aspect-4/3 bg-[radial-gradient(circle_at_30%_20%,rgba(var(--glow-a),0.45),transparent_60%),radial-gradient(circle_at_80%_80%,rgba(var(--glow-b),0.3),transparent_55%)]">
         {event.bannerUrl ? (
           <img src={event.bannerUrl} alt="" className="size-full object-cover transition-transform duration-700 group-hover:scale-105" />
         ) : null}

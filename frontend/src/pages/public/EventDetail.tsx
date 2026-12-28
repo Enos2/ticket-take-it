@@ -112,7 +112,7 @@ export default function EventDetail() {
         {event.bannerUrl ? (
           <img src={event.bannerUrl} alt="" className="size-full object-cover" />
         ) : (
-          <div className="flex size-full items-center justify-center bg-[radial-gradient(circle_at_25%_25%,rgba(227,38,54,0.35),transparent_60%),radial-gradient(circle_at_80%_80%,rgba(201,164,92,0.25),transparent_55%)]">
+          <div className="flex size-full items-center justify-center bg-[radial-gradient(circle_at_25%_25%,rgba(var(--glow-a),0.35),transparent_60%),radial-gradient(circle_at_80%_80%,rgba(var(--glow-b),0.25),transparent_55%)]">
             <CalendarDays className="size-14 text-gold/70" aria-hidden="true" />
           </div>
         )}

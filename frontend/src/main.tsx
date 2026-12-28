@@ -8,6 +8,7 @@ import { BrowserRouter } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import "./index.css";
 import App from "./App";
+import AreaTheme from "./components/AreaTheme";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { captureSharedPromo } from "./lib/promoLink";
 import { installErrorReporting } from "./lib/reportError";
@@ -31,6 +32,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <AreaTheme />
         <ErrorBoundary><App /></ErrorBoundary>
       </BrowserRouter>
     </QueryClientProvider>

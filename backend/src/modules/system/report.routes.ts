@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: backend/src/modules/system/report.routes.ts
-// PURPOSE: Lets a signed-in person report a suspicious event. Admins are told by email.
+// PURPOSE: Lets a signed-in person report a suspicious event. It is recorded, and admins are told by email.
 // ==========================================
 import { Router, Request, Response, NextFunction } from "express";
 import rateLimit from "express-rate-limit";
@@ -11,6 +11,7 @@ import { authenticate } from "../../middleware/auth.middleware";
 import { ApiError } from "../../utils/ApiError";
 import { sendEmail } from "../../utils/email";
 import { parse } from "../../utils/parse";
+import { audit } from "./audit.service";
 
 const router = Router();
 
@@ -44,6 +45,9 @@ router.post("/event", authenticate, reportLimiter, async (req: Request, res: Res
 
     const link = `${env.APP_URL.replace(/\/+$/, "")}/events/${encodeURIComponent(slug)}`;
     const text = `${sender.email} reported "${event.title}".\n${link}\n\n${reason}`;
+
+    // Recorded first, so a report is never lost if the email fails.
+    await audit(req, { action: "security.event_reported", summary: `${sender.email} reported "${event.title}": ${reason.slice(0, 200)}` });
 
     for (const admin of admins) {
       await sendEmail({

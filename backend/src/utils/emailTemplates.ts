@@ -7,8 +7,8 @@ import { env } from "../config/env";
 const BRAND = {
   black: "#0B0B0D",
   charcoal: "#18181B",
-  red: "#E32636",
-  gold: "#C9A45C",
+  red: "#e85d04",
+  gold: "#ff9f1c",
   text: "#F5F5F5",
   muted: "#A1A1AA",
   line: "#2A2A2E",

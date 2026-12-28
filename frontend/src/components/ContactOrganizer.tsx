@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/components/ContactOrganizer.tsx
-// PURPOSE: A box for sending an organiser a question.
+// PURPOSE: A box for sending an organiser a question, with common questions one tap away.
 // ==========================================
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -11,6 +11,8 @@ import { useAuth } from "../lib/authStore";
 import Alert from "./ui/Alert";
 import Button from "./ui/Button";
 import Card from "./ui/Card";
+
+const QUICK = ["Is there parking at the venue?", "What time do doors open?", "Is there an age limit?", "Is the venue wheelchair accessible?"];
 
 export default function ContactOrganizer({ sellerId, name }: { sellerId: string; name: string }) {
   const user = useAuth((s) => s.user);
@@ -42,6 +44,18 @@ export default function ContactOrganizer({ sellerId, name }: { sellerId: string;
         <form onSubmit={onSubmit} className="mt-3 space-y-3">
           {send.isError ? <Alert>{errorMessage(send.error)}</Alert> : null}
           {send.isSuccess ? <Alert variant="success">Message sent. The organizer will reply by email.</Alert> : null}
+          <div className="flex flex-wrap gap-2">
+            {QUICK.map((question) => (
+              <button
+                key={question}
+                type="button"
+                className="rounded-full border border-line px-3 py-1 text-xs text-muted transition-colors hover:border-gold hover:text-fg"
+                onClick={() => setMessage((m) => (m.trim() ? `${m.trim()} ${question}` : question).slice(0, 1000))}
+              >
+                {question}
+              </button>
+            ))}
+          </div>
           <textarea
             aria-label="Your message"
             rows={4}
@@ -51,7 +65,9 @@ export default function ContactOrganizer({ sellerId, name }: { sellerId: string;
             placeholder="For example: is there parking at the venue?"
             className="w-full rounded-lg border border-line bg-ink p-3 text-sm text-fg"
           />
-          <p className="text-xs text-muted">Your name and email address are shared with the organizer so they can reply.</p>
+          <p className="text-xs text-muted">
+            Your name and email address are shared with the organizer so they can reply. {message.length}/1000
+          </p>
           <Button type="submit" loading={send.isPending} disabled={message.trim().length < 10}>
             Send message
           </Button>
