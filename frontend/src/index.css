@@ -2,47 +2,46 @@
 /*
  * PROJECT: Ticket Take It
  * PATH: frontend/src/index.css
- * STATUS: CINEMATIC 2.1 — GLOBAL FOUNDATION
- * PURPOSE: Establish consistent styling and correct shared media sizing.
+ * STATUS: PURE CONTRAST BRAND FOUNDATION
+ * PURPOSE: Establish the approved black, white and electric orange identity.
  * DETAILED EXPLANATION:
- * - Maintains the midnight, charcoal and electric coral visual identity.
- * - Removes the global image height override that conflicts with component sizing.
- * - Preserves typography, focus states, scrollbar styling and visual utilities.
- * - Maintains reduced-motion accessibility.
+ * - Replaces blended backgrounds and gradients with solid colours.
+ * - Sets pure black as the application background.
+ * - Sets pure white as the primary text colour.
+ * - Sets electric orange as the single brand accent.
+ * - Removes glow and gradient styling from shared visual utilities.
+ * - Preserves Tailwind, accessibility, focus and responsive media behaviour.
  */
 
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0B0D12;
-  --color-panel: #171B24;
-  --color-panel-2: #202631;
-  --color-line: #303744;
-  --color-fg: #F4F3EF;
-  --color-muted: #858B98;
-  --color-brand: #FF603D;
-  --color-brand-hover: #E94D2C;
-  --color-gold: #FF8065;
-  --color-ok: #34D399;
+  --color-ink: #000000;
+  --color-panel: #000000;
+  --color-panel-2: #000000;
+  --color-line: #333333;
+  --color-fg: #FFFFFF;
+  --color-muted: #D0D0D0;
+  --color-brand: #FF5A1F;
+  --color-brand-hover: #E94A12;
+  --color-gold: #FF5A1F;
+  --color-ok: #FF5A1F;
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
 :root {
   color-scheme: dark;
 
-  --color-ink: #0B0D12;
-  --color-panel: #171B24;
-  --color-panel-2: #202631;
-  --color-line: #303744;
-  --color-fg: #F4F3EF;
-  --color-muted: #858B98;
-  --color-brand: #FF603D;
-  --color-brand-hover: #E94D2C;
-  --color-gold: #FF8065;
-  --color-ok: #34D399;
-
-  --glow-a: 255, 96, 61;
-  --glow-b: 255, 128, 101;
+  --color-ink: #000000;
+  --color-panel: #000000;
+  --color-panel-2: #000000;
+  --color-line: #333333;
+  --color-fg: #FFFFFF;
+  --color-muted: #D0D0D0;
+  --color-brand: #FF5A1F;
+  --color-brand-hover: #E94A12;
+  --color-gold: #FF5A1F;
+  --color-ok: #FF5A1F;
 
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   font-synthesis: none;
@@ -54,7 +53,7 @@
 html {
   min-width: 320px;
   min-height: 100%;
-  background: var(--color-ink);
+  background: #000000;
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
 }
@@ -64,14 +63,8 @@ body {
   min-height: 100vh;
   margin: 0;
   overflow-x: hidden;
-  background:
-    radial-gradient(
-      ellipse at 50% -18rem,
-      rgba(var(--glow-a), 0.105),
-      transparent 42rem
-    ),
-    var(--color-ink);
-  color: var(--color-fg);
+  background: #000000;
+  color: #FFFFFF;
 }
 
 body,
@@ -101,11 +94,6 @@ a {
   text-decoration: none;
 }
 
-/*
- * Only constrain media width globally.
- * Individual components control their own image height and aspect ratio.
- * This allows Tailwind h-full, size-full and object-cover utilities to work.
- */
 img,
 video,
 svg {
@@ -113,49 +101,33 @@ svg {
 }
 
 ::selection {
-  background: rgba(var(--glow-a), 0.85);
-  color: #ffffff;
+  background: #FF5A1F;
+  color: #000000;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-brand);
+  outline: 2px solid #FF5A1F;
   outline-offset: 3px;
 }
 
-/* Shared cinematic surfaces */
 .cinematic-surface {
-  border: 1px solid var(--color-line);
-  background:
-    linear-gradient(
-      145deg,
-      rgba(255, 255, 255, 0.035),
-      transparent 48%
-    ),
-    var(--color-panel);
+  border: 1px solid #333333;
+  background: #000000;
 }
 
 .cinematic-glow {
-  box-shadow:
-    0 0 0 1px rgba(var(--glow-a), 0.08),
-    0 18px 55px rgba(0, 0, 0, 0.28);
+  box-shadow: none;
 }
 
 .cinematic-divider {
   height: 1px;
   border: 0;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--color-line) 15%,
-    var(--color-line) 85%,
-    transparent
-  );
+  background: #333333;
 }
 
-/* Subtle scrollbar styling */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #3B414D var(--color-ink);
+  scrollbar-color: #555555 #000000;
 }
 
 *::-webkit-scrollbar {
@@ -164,28 +136,27 @@ svg {
 }
 
 *::-webkit-scrollbar-track {
-  background: var(--color-ink);
+  background: #000000;
 }
 
 *::-webkit-scrollbar-thumb {
-  border: 2px solid var(--color-ink);
+  border: 2px solid #000000;
   border-radius: 999px;
-  background: #3B414D;
+  background: #555555;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: var(--color-muted);
+  background: #FFFFFF;
 }
 
 /*
-Advertising design requirements:
-- Sponsored content must be visibly labelled.
-- Platform-owned campaigns and third-party advertisements must have
-  separate placement and reporting logic.
-- Do not insert intrusive advertising into checkout, payment confirmation,
-  ticket wallet or QR check-in experiences.
-- Advertising components will be introduced in a later development phase.
-*/
+ * ADVERTISING REQUIREMENTS:
+ * - Clearly label sponsored content.
+ * - Keep platform campaigns separate from third-party advertisements.
+ * - Never place intrusive ads in checkout, payment confirmation,
+ *   ticket wallet or QR check-in experiences.
+ * - Advertising components will be developed separately.
+ */
 
 @media (prefers-reduced-motion: reduce) {
   *,

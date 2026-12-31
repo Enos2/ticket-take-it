@@ -2,13 +2,14 @@
 /*
  * PROJECT: Ticket Take It
  * PATH: frontend/src/components/HomeSearch.tsx
- * STATUS: CINEMATIC 3.0 — HOMEPAGE SEARCH
- * PURPOSE: Provide prominent event search and quick discovery filters.
+ * STATUS: RESTORED — PURE CONTRAST HOMEPAGE SEARCH
+ * PURPOSE: Provide the homepage event search and quick discovery links.
  * DETAILED EXPLANATION:
- * - Preserves search navigation and URL query encoding.
- * - Preserves Nairobi weekend date calculation.
- * - Preserves free-event and category navigation.
- * - Uses the existing dark SearchInput styling correctly.
+ * - Restores HomeSearch as an independent search component.
+ * - Does not require an event prop.
+ * - Preserves event search navigation.
+ * - Preserves weekend, free event and category shortcuts.
+ * - Uses the approved black, white and electric orange identity.
  */
 
 import { useState } from "react";
@@ -28,7 +29,7 @@ import SearchInput from "./ui/SearchInput";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const chip =
-  "group inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/25 px-3.5 py-2 text-xs font-bold text-white/75 backdrop-blur-sm transition-all duration-200 hover:border-brand/60 hover:bg-brand/10 hover:text-white";
+  "inline-flex items-center gap-2 border border-white/35 bg-black px-3 py-2 text-xs font-bold text-white transition-colors duration-200 hover:border-brand hover:text-brand";
 
 function weekendLink(): string {
   const now = new Date(Date.now() + 3 * 60 * 60 * 1000);
@@ -60,11 +61,11 @@ export default function HomeSearch() {
   }
 
   return (
-    <div className="mt-8 w-full max-w-2xl">
+    <div className="mt-7 w-full max-w-2xl">
       <form
         onSubmit={onSubmit}
         role="search"
-        className="flex flex-col gap-2 rounded-2xl border border-white/20 bg-panel p-2 shadow-2xl shadow-black/30 sm:flex-row sm:items-center"
+        className="flex flex-col gap-2 border border-white/40 bg-black p-2 sm:flex-row sm:items-center"
       >
         <div className="min-w-0 flex-1 px-2">
           <SearchInput
@@ -87,8 +88,8 @@ export default function HomeSearch() {
         </Button>
       </form>
 
-      <div className="mt-5">
-        <p className="mb-3 text-[10px] font-black tracking-[0.2em] text-white/55 uppercase">
+      <div className="mt-4">
+        <p className="mb-3 text-[10px] font-black tracking-[0.18em] text-white/65 uppercase">
           Explore by interest
         </p>
 
@@ -108,7 +109,7 @@ export default function HomeSearch() {
 
           <Link to="/events" className={chip}>
             All events
-            <ArrowRight className="size-3 opacity-60 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
+            <ArrowRight className="size-3" aria-hidden="true" />
           </Link>
 
           {CATEGORY_OPTIONS.filter(
@@ -122,7 +123,6 @@ export default function HomeSearch() {
                 className={chip}
               >
                 {category.label}
-                <ArrowRight className="size-3 opacity-50 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
               </Link>
             ))}
         </nav>

@@ -2,13 +2,14 @@
 /*
  * PROJECT: Ticket Take It
  * PATH: frontend/src/components/HeroSpotlight.tsx
- * STATUS: CINEMATIC 3.0 — FEATURED EVENT
- * PURPOSE: Present a featured event as a prominent visual destination.
+ * STATUS: PURE CONTRAST — FEATURED EVENT
+ * PURPOSE: Present the featured event using natural photography and clean typography.
  * DETAILED EXPLANATION:
- * - Uses the event banner as the main visual.
- * - Adds cinematic image overlays and stronger typography.
- * - Preserves event pricing, sold-out state, date and venue information.
- * - Preserves navigation to the original event detail route.
+ * - Keeps event artwork natural and free from colour overlays.
+ * - Separates the photograph from the event information.
+ * - Uses a solid black information panel.
+ * - Uses white typography and electric orange actions.
+ * - Preserves pricing, sold-out state, date, venue and event route.
  */
 
 import { Link } from "react-router-dom";
@@ -35,80 +36,73 @@ export default function HeroSpotlight({
     <Link
       to={`/events/${event.slug}`}
       aria-label={`View ${event.title}`}
-      className="group relative block overflow-hidden rounded-[1.75rem] border border-white/15 bg-panel shadow-2xl shadow-black/40 transition-all duration-500 hover:-translate-y-1 hover:border-brand/60"
+      className="group block overflow-hidden border border-white/30 bg-black transition-colors duration-200 hover:border-brand"
     >
-      <div className="relative aspect-4/5 min-h-110 overflow-hidden sm:min-h-125">
+      <div className="relative aspect-16/10 overflow-hidden bg-black">
         {event.bannerUrl ? (
           <img
             src={event.bannerUrl}
             alt=""
             loading="eager"
-            className="absolute inset-0 size-full object-cover transition-transform duration-1000 ease-out group-hover:scale-105"
+            fetchPriority="high"
+            className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.025]"
           />
         ) : (
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-[radial-gradient(ellipse_at_25%_20%,rgba(255,96,61,0.35),transparent_45%),linear-gradient(145deg,#26313B,#171B24_60%,#0B0D12)]"
-          />
+          <div className="absolute inset-0 flex items-center justify-center bg-black">
+            <Ticket className="size-20 text-brand" strokeWidth={1} />
+          </div>
         )}
 
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-linear-to-t from-black via-black/55 to-black/10"
-        />
+        <div className="absolute left-4 top-4 inline-flex items-center gap-2 bg-black px-3 py-2 text-[10px] font-black tracking-[0.16em] text-white uppercase">
+          <span className="size-2 bg-brand" />
+          In the spotlight
+        </div>
 
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-linear-to-r from-black/35 via-transparent to-transparent"
-        />
+        <span className="absolute right-4 top-4 flex size-10 items-center justify-center bg-brand text-black">
+          <ArrowUpRight className="size-5" aria-hidden="true" />
+        </span>
+      </div>
 
-        <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-3 p-5 sm:p-6">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/40 px-3 py-2 text-[10px] font-black tracking-[0.16em] text-white uppercase backdrop-blur-md">
-            <span className="size-1.5 rounded-full bg-brand" />
-            In the spotlight
-          </span>
+      <div className="p-5 sm:p-6">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <Badge tone={pricing.soldOut ? "brand" : "gold"}>
+            {pricing.label}
+          </Badge>
 
-          <span className="flex size-10 items-center justify-center rounded-full border border-white/25 bg-black/35 text-white backdrop-blur-md transition-all group-hover:border-brand group-hover:bg-brand group-hover:text-ink">
-            <ArrowUpRight className="size-5" aria-hidden="true" />
+          <span className="text-[10px] font-bold tracking-[0.15em] text-white/60 uppercase">
+            Featured event
           </span>
         </div>
 
-        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
-          <div className="mb-4">
-            <Badge tone={pricing.soldOut ? "brand" : "gold"}>
-              {pricing.label}
-            </Badge>
-          </div>
+        <h2 className="line-clamp-2 text-2xl leading-[1.08] font-black tracking-[-0.04em] text-white transition-colors group-hover:text-brand sm:text-3xl">
+          {event.title}
+        </h2>
 
-          <h2 className="max-w-md text-3xl leading-[1.05] font-black tracking-[-0.045em] text-white sm:text-4xl">
-            {event.title}
-          </h2>
+        <div className="mt-5 grid gap-3 text-sm font-medium text-white/75">
+          <p className="flex min-w-0 items-center gap-3">
+            <CalendarDays className="size-4 shrink-0 text-brand" />
+            <span className="min-w-0">{formatDateTime(event.startsAt)}</span>
+          </p>
 
-          <div className="mt-5 space-y-3 text-sm font-medium text-white/80">
-            <p className="flex items-center gap-3">
-              <CalendarDays className="size-4 shrink-0 text-brand" />
-              <span>{formatDateTime(event.startsAt)}</span>
-            </p>
-            <p className="flex items-center gap-3">
-              <MapPin className="size-4 shrink-0 text-brand" />
-              <span className="line-clamp-1">
-                {event.venue}, {event.city}
-              </span>
-            </p>
-          </div>
-
-          <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/20 pt-5">
-            <span className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-3 text-xs font-black text-ink transition-colors group-hover:bg-white">
-              <Ticket className="size-4" aria-hidden="true" />
-              {pricing.soldOut ? "View event" : "Get tickets"}
+          <p className="flex min-w-0 items-center gap-3">
+            <MapPin className="size-4 shrink-0 text-brand" />
+            <span className="min-w-0 truncate">
+              {event.venue}, {event.city}
             </span>
+          </p>
+        </div>
 
-            <span className="text-right text-[10px] font-bold tracking-wider text-white/55 uppercase">
-              Discover
-              <br />
-              this experience
-            </span>
-          </div>
+        <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/25 pt-5">
+          <span className="inline-flex items-center gap-2 bg-brand px-5 py-3 text-xs font-black text-black transition-colors group-hover:bg-white">
+            <Ticket className="size-4" aria-hidden="true" />
+            {pricing.soldOut ? "View event" : "Get tickets"}
+          </span>
+
+          <span className="text-right text-[10px] font-bold tracking-wider text-white/60 uppercase">
+            Discover
+            <br />
+            this experience
+          </span>
         </div>
       </div>
     </Link>
