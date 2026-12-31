@@ -1,16 +1,16 @@
-﻿/*
-PROJECT: Ticket Take It
-PATH: frontend/src/index.css
-STATUS: Cinematic 2.0 — Global design foundation
-PURPOSE: Establish one consistent visual identity across public, customer,
-seller, scanner and administrator experiences.
-DETAILED EXPLANATION:
-Defines the midnight and charcoal surfaces, electric coral accent,
-typography, focus states, selection, scrollbars and shared visual utilities.
-Area-specific styling must not override the brand palette.
-*/
+﻿
+/*
+ * PROJECT: Ticket Take It
+ * PATH: frontend/src/index.css
+ * STATUS: CINEMATIC 2.1 — GLOBAL FOUNDATION
+ * PURPOSE: Establish consistent styling and correct shared media sizing.
+ * DETAILED EXPLANATION:
+ * - Maintains the midnight, charcoal and electric coral visual identity.
+ * - Removes the global image height override that conflicts with component sizing.
+ * - Preserves typography, focus states, scrollbar styling and visual utilities.
+ * - Maintains reduced-motion accessibility.
+ */
 
-/* Tailwind CSS v4 */
 @import "tailwindcss";
 
 @theme {
@@ -101,14 +101,15 @@ a {
   text-decoration: none;
 }
 
+/*
+ * Only constrain media width globally.
+ * Individual components control their own image height and aspect ratio.
+ * This allows Tailwind h-full, size-full and object-cover utilities to work.
+ */
 img,
 video,
 svg {
   max-width: 100%;
-}
-
-img {
-  height: auto;
 }
 
 ::selection {
@@ -197,4 +198,6 @@ Advertising design requirements:
   }
 }
 
-/* End of file */
+/*
+ * END OF FILE: frontend/src/index.css
+ */

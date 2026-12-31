@@ -1,15 +1,27 @@
-// ==========================================
-// FILE: frontend/src/pages/public/Login.tsx
-// PURPOSE: Sign in.
-// ==========================================
+/*
+ * PROJECT: Ticket Take It
+ * PATH: frontend/src/pages/public/Login.tsx
+ * STATUS: CINEMATIC 2.2 REDESIGN
+ * PURPOSE: Authenticate existing customers and organisers.
+ * DETAILED EXPLANATION:
+ * - Preserves the existing authentication store and login method.
+ * - Preserves two-factor authentication and recovery-code support.
+ * - Preserves redirecting users to their original destination.
+ * - Improves form hierarchy, spacing and visual feedback.
+ * - Does not change authentication endpoints or security rules.
+ */
+
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
+
 import AuthShell from "../../components/AuthShell";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import { Field, PasswordField } from "../../components/ui/Field";
+
 import { errorMessage } from "../../lib/api";
 import { useAuth } from "../../lib/authStore";
 import { useTitle } from "../../lib/useTitle";
@@ -20,26 +32,31 @@ export default function Login() {
   const status = useAuth((s) => s.status);
   const login = useAuth((s) => s.login);
   const completeTwoFactor = useAuth((s) => s.completeTwoFactor);
+
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? "/";
+  const from =
+    (location.state as { from?: string } | null)?.from ?? "/";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [challenge, setChallenge] = useState<string | null>(null); // set once the password was right and a code is needed
+  const [challenge, setChallenge] = useState<string | null>(null);
   const [useRecovery, setUseRecovery] = useState(false);
   const [code, setCode] = useState("");
 
-  // Signed in (including right after a successful login): go where they were headed.
-  if (status === "authenticated") return <Navigate to={from} replace />;
+  if (status === "authenticated") {
+    return <Navigate to={from} replace />;
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setBusy(true);
+
     try {
       const outcome = await login(email.trim(), password);
+
       if (outcome.kind === "second-step") {
         setChallenge(outcome.challengeToken);
         setBusy(false);
@@ -53,10 +70,17 @@ export default function Login() {
   async function onSubmitCode(e: FormEvent) {
     e.preventDefault();
     if (!challenge) return;
+
     setError(null);
     setBusy(true);
+
     try {
-      await completeTwoFactor(challenge, useRecovery ? { recoveryCode: code.trim() } : { code: code.trim() });
+      await completeTwoFactor(
+        challenge,
+        useRecovery
+          ? { recoveryCode: code.trim() }
+          : { code: code.trim() },
+      );
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
@@ -74,17 +98,39 @@ export default function Login() {
   if (challenge) {
     return (
       <AuthShell
-        title="Enter your code"
-        intro={useRecovery ? "Enter one of the recovery codes you saved when you turned on two-factor sign-in." : "Open your authenticator app and enter the 6 digit code for Ticket Take It."}
+        title="Verify it's you"
+        intro={
+          useRecovery
+            ? "Enter one of the recovery codes you saved when you enabled two-factor authentication."
+            : "Open your authenticator app and enter the six-digit security code."
+        }
       >
-        <Card className="mt-8 p-6 sm:p-8">
+        <Card className="overflow-hidden border-white/10 bg-panel p-6 sm:p-8">
+          <div className="mb-7 flex items-center gap-3">
+            <span className="flex size-11 items-center justify-center rounded-xl bg-brand/10 text-brand">
+              <ShieldCheck className="size-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-bold text-fg">Two-step verification</p>
+              <p className="mt-1 text-xs text-muted">
+                Additional account protection
+              </p>
+            </div>
+          </div>
+
           <form onSubmit={onSubmitCode} className="space-y-5" noValidate>
             {error ? <Alert>{error}</Alert> : null}
 
             <Field
-              label={useRecovery ? "Recovery code" : "6 digit code"}
+              label={useRecovery ? "Recovery code" : "Six-digit code"}
               value={code}
-              onChange={(e) => setCode(useRecovery ? e.target.value : e.target.value.replace(/\D/g, "").slice(0, 6))}
+              onChange={(e) =>
+                setCode(
+                  useRecovery
+                    ? e.target.value
+                    : e.target.value.replace(/\D/g, "").slice(0, 6),
+                )
+              }
               inputMode={useRecovery ? "text" : "numeric"}
               autoComplete="one-time-code"
               maxLength={useRecovery ? 20 : 6}
@@ -93,24 +139,42 @@ export default function Login() {
               required
             />
 
-            <Button type="submit" size="lg" className="w-full" loading={busy} disabled={useRecovery ? code.trim().length < 8 : code.length !== 6}>
-              Sign in
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              loading={busy}
+              disabled={
+                useRecovery
+                  ? code.trim().length < 8
+                  : code.length !== 6
+              }
+            >
+              Verify and sign in
             </Button>
           </form>
 
-          <div className="mt-5 flex items-center justify-between text-sm">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5 text-sm">
             <button
               type="button"
-              className="text-gold underline-offset-4 hover:underline"
+              className="font-semibold text-brand transition-colors hover:text-fg"
               onClick={() => {
-                setUseRecovery((v) => !v);
+                setUseRecovery((value) => !value);
                 setCode("");
                 setError(null);
               }}
             >
-              {useRecovery ? "Use my authenticator app" : "Use a recovery code"}
+              {useRecovery
+                ? "Use authenticator app"
+                : "Use a recovery code"}
             </button>
-            <button type="button" className="text-muted underline-offset-4 hover:underline" onClick={backToPassword}>
+
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 text-muted transition-colors hover:text-fg"
+              onClick={backToPassword}
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
               Back
             </button>
           </div>
@@ -120,15 +184,19 @@ export default function Login() {
   }
 
   return (
-    <AuthShell title="Welcome back" intro="Sign in to see your tickets and orders.">
-      <Card className="mt-8 p-6 sm:p-8">
+    <AuthShell
+      title="Welcome back."
+      intro="Sign in to continue discovering events and managing your tickets."
+    >
+      <Card className="overflow-hidden border-white/10 bg-panel p-6 sm:p-8">
         <form onSubmit={onSubmit} className="space-y-5" noValidate>
           {error ? <Alert>{error}</Alert> : null}
 
           <Field
-            label="Email"
+            label="Email address"
             type="email"
             autoComplete="email"
+            placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -138,32 +206,48 @@ export default function Login() {
           <PasswordField
             label="Password"
             autoComplete="current-password"
+            placeholder="Enter your password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
 
           <div className="flex justify-end">
-            <Link to="/forgot-password" className="text-sm text-gold underline-offset-4 hover:underline">
-              Forgot your password?
+            <Link
+              to="/forgot-password"
+              className="text-sm font-semibold text-brand transition-colors hover:text-fg"
+            >
+              Forgot password?
             </Link>
           </div>
 
-          <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!email || !password}>
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full justify-center"
+            loading={busy}
+            disabled={!email.trim() || !password}
+          >
             Sign in
           </Button>
         </form>
       </Card>
 
-      <p className="mt-6 text-center text-sm text-muted">
-        New here?{" "}
-        <Link to="/register" className="font-semibold text-gold underline-offset-4 hover:underline">
-          Create an account
-        </Link>
-      </p>
+      <div className="mt-7 rounded-xl border border-line bg-white/2.5 p-4 text-center">
+        <p className="text-sm text-muted">
+          Don't have an account yet?{" "}
+          <Link
+            to="/register"
+            className="font-bold text-brand transition-colors hover:text-fg"
+          >
+            Create an account
+          </Link>
+        </p>
+      </div>
     </AuthShell>
   );
 }
-// ==========================================
-// END OF FILE: frontend/src/pages/public/Login.tsx
-// ==========================================
+
+/*
+ * END OF FILE: frontend/src/pages/public/Login.tsx
+ */

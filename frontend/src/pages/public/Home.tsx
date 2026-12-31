@@ -1,25 +1,40 @@
+
 /*
-PROJECT: Ticket Take It
-PATH: frontend/src/pages/public/Home.tsx
-STATUS: Cinematic 2.0 — Homepage redesign
-PURPOSE: Present Ticket Take It as a premium event discovery and ticketing
-platform, with a cinematic hero, personalised recommendations, trending
-events, upcoming events and platform benefits.
-DETAILED EXPLANATION:
-Preserves the existing API queries, authentication-aware recommendations,
-event selection, loading and error handling, navigation and recently viewed
-events. Changes the page composition and visual hierarchy without changing
-the underlying event or ticketing functionality.
-*/
+ * PROJECT: Ticket Take It
+ * PATH: frontend/src/pages/public/Home.tsx
+ * STATUS: CINEMATIC 3.0 — FULL HOMEPAGE REDESIGN
+ * PURPOSE: Deliver the primary event discovery and ticketing storefront.
+ * DETAILED EXPLANATION:
+ * - Introduces a full-width, image-led cinematic homepage hero.
+ * - Keeps the existing upcoming, trending and personalised event queries.
+ * - Adds a visual category discovery section.
+ * - Features a prominent event spotlight and search experience.
+ * - Adds a dedicated organiser acquisition section.
+ * - Preserves event links, recommendations and recently viewed events.
+ * - Leaves advertising space in the page architecture without inventing
+ *   campaigns or presenting unsponsored events as sponsored.
+ */
 
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
+  ArrowUpRight,
   BadgeCheck,
-  QrCode,
+  CalendarDays,
+  Music2,
+  MoonStar,
+  Palette,
+  Trophy,
+  Utensils,
+  Users,
+  BriefcaseBusiness,
+  Ticket,
   ShieldCheck,
+  QrCode,
+  Sparkles,
 } from "lucide-react";
+
 import EventCard from "../../components/EventCard";
 import EventGrid from "../../components/EventGrid";
 import HeroSpotlight from "../../components/HeroSpotlight";
@@ -31,21 +46,32 @@ import { useAuth } from "../../lib/authStore";
 import { useTitle } from "../../lib/useTitle";
 import type { EventSummary } from "../../lib/types";
 
+const CATEGORIES = [
+  { label: "Music", value: "MUSIC", icon: Music2, description: "Live shows and festivals" },
+  { label: "Nightlife", value: "NIGHTLIFE", icon: MoonStar, description: "Nights worth going out for" },
+  { label: "Arts & culture", value: "ARTS", icon: Palette, description: "Creativity and culture" },
+  { label: "Sports", value: "SPORTS", icon: Trophy, description: "Competition and action" },
+  { label: "Food & drink", value: "FOOD", icon: Utensils, description: "Good food, great company" },
+  { label: "Community", value: "COMMUNITY", icon: Users, description: "People coming together" },
+  { label: "Conferences", value: "CONFERENCE", icon: BriefcaseBusiness, description: "Ideas and connections" },
+  { label: "Family", value: "FAMILY", icon: Sparkles, description: "Experiences for everyone" },
+] as const;
+
 const HIGHLIGHTS = [
   {
     icon: ShieldCheck,
     title: "Payments you can trust",
-    text: "Pay by card or M-Pesa. Payments are verified before tickets are issued.",
+    text: "Pay using supported card and M-Pesa options, with payment verification before tickets are issued.",
   },
   {
     icon: QrCode,
-    title: "Your ticket. On your phone.",
-    text: "Get a unique QR ticket and present it at the entrance for check-in.",
+    title: "Your ticket, ready when you are",
+    text: "Access your booking and unique QR ticket from your account.",
   },
   {
     icon: BadgeCheck,
-    title: "Real ticket availability",
-    text: "Ticket inventory is protected against overselling, so your booking means something.",
+    title: "A booking you can rely on",
+    text: "Ticket availability is protected against overselling.",
   },
 ];
 
@@ -57,21 +83,23 @@ function SectionHeading({
 }: {
   eyebrow: string;
   title: string;
-  description: string;
+  description?: string;
   action?: React.ReactNode;
 }) {
   return (
     <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div>
-        <p className="mb-2 text-xs font-bold tracking-[0.2em] text-brand uppercase">
+        <p className="mb-2 text-[10px] font-black tracking-[0.24em] text-brand uppercase">
           {eyebrow}
         </p>
-        <h2 className="text-2xl font-extrabold tracking-tight text-fg sm:text-3xl">
+        <h2 className="text-3xl leading-tight font-black tracking-[-0.04em] text-fg sm:text-4xl">
           {title}
         </h2>
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
-          {description}
-        </p>
+        {description ? (
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-muted sm:text-base">
+            {description}
+          </p>
+        ) : null}
       </div>
       {action}
     </div>
@@ -83,7 +111,7 @@ export default function Home() {
 
   const upcoming = useQuery({
     queryKey: ["events", "preview"],
-    queryFn: () => api.list<EventSummary>("/events?page=1&limit=6"),
+    queryFn: () => api.list<EventSummary>("/events?page=1&limit=8"),
   });
 
   const trending = useQuery({
@@ -104,101 +132,100 @@ export default function Home() {
     staleTime: 5 * 60_000,
   });
 
+  const events = upcoming.data?.items ?? [];
+  const hot = (trending.data ?? []).slice(0, 4);
+
   const picks =
     forYou.data?.reason === "personalised"
       ? forYou.data.items.slice(0, 4)
       : [];
 
-  const events = upcoming.data?.items ?? [];
-  const hasMore = (upcoming.data?.meta.total ?? 0) > events.length;
-  const hot = (trending.data ?? []).slice(0, 4);
   const spotlight = hot[0] ?? events[0];
+  const hasMore = (upcoming.data?.meta.total ?? 0) > events.length;
 
   return (
-    <main className="min-h-screen bg-ink">
-      {/* Cinematic hero */}
-      <section className="relative isolate overflow-hidden border-b border-line">
+    <main className="min-h-screen overflow-hidden bg-ink">
+      {/* FULL-WIDTH CINEMATIC HERO */}
+      <section className="relative isolate min-h-172.5 overflow-hidden border-b border-white/10 lg:min-h-190">
+        {spotlight?.bannerUrl ? (
+          <img
+            src={spotlight.bannerUrl}
+            alt=""
+            fetchPriority="high"
+            className="absolute inset-0 -z-30 size-full object-cover object-center"
+          />
+        ) : null}
+
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10"
-        >
-          <div className="absolute -top-48 -left-32 size-136 rounded-full bg-brand/10 blur-[130px]" />
-          <div className="absolute top-24 right-0 size-120 rounded-full bg-orange-500/5 blur-[120px]" />
-          <div className="absolute inset-0 bg-[linear-gradient(115deg,rgba(11,13,18,0.98)_0%,rgba(11,13,18,0.93)_48%,rgba(11,13,18,0.78)_100%)]" />
-          <div className="absolute inset-0 opacity-[0.035] bg-[linear-gradient(rgba(255,255,255,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.5)_1px,transparent_1px)] bg-size-[72px_72px]" />
-        </div>
+          className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_15%_40%,rgba(255,96,61,0.20),transparent_45%),linear-gradient(100deg,#0B0D12_0%,rgba(11,13,18,0.97)_38%,rgba(11,13,18,0.72)_72%,rgba(11,13,18,0.85)_100%)]"
+        />
 
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:py-24">
-          <div className="max-w-2xl">
-            <div className="mb-6 inline-flex items-center gap-3 rounded-full border border-brand/25 bg-brand/5 px-4 py-2">
-              <span className="size-2 rounded-full bg-brand shadow-[0_0_12px_rgba(255,96,61,0.8)]" />
-              <span className="text-xs font-bold tracking-[0.18em] text-brand uppercase">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-linear-to-t from-ink via-ink/20 to-ink/30"
+        />
+
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 opacity-[0.035] bg-[linear-gradient(rgba(255,255,255,0.7)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.7)_1px,transparent_1px)] bg-size-[80px_80px]"
+        />
+
+        <div className="mx-auto grid min-h-172.5 max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:min-h-190 lg:grid-cols-[1.1fr_0.9fr] lg:gap-10 lg:px-8 lg:py-20">
+          <div className="relative z-10 max-w-3xl">
+            <div className="mb-7 inline-flex items-center gap-3 rounded-full border border-brand/30 bg-black/30 px-4 py-2.5 backdrop-blur-md">
+              <span className="relative flex size-2">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand opacity-60" />
+                <span className="relative inline-flex size-2 rounded-full bg-brand" />
+              </span>
+              <span className="text-[10px] font-black tracking-[0.2em] text-white uppercase sm:text-xs">
                 Discover experiences across Kenya
               </span>
             </div>
 
-            <h1 className="max-w-3xl text-5xl leading-[1.02] font-black tracking-[-0.055em] text-fg sm:text-6xl lg:text-7xl xl:text-[5.4rem]">
-              Make room
+            <h1 className="max-w-3xl text-[3.5rem] leading-[0.94] font-black tracking-[-0.07em] text-white sm:text-7xl lg:text-[5.8rem] xl:text-[6.5rem]">
+              Life happens
               <br />
-              for your
+              <span className="text-brand">out there.</span>
               <br />
-              <span className="text-brand">next moment.</span>
+              Be part of it.
             </h1>
 
-            <p className="mt-7 max-w-xl text-base leading-8 text-muted sm:text-lg">
-              From unforgettable nights to the experiences worth travelling
-              for, discover what is happening and secure your place.
+            <p className="mt-7 max-w-xl text-base leading-8 text-white/70 sm:text-lg">
+              Concerts. Festivals. Nights out. New connections. Find the
+              experiences happening around you and get your place.
             </p>
 
             <HomeSearch />
 
-            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs font-medium text-muted">
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs font-semibold text-white/65">
               <span className="inline-flex items-center gap-2">
-                <ShieldCheck className="size-4 text-brand" aria-hidden="true" />
-                Secure payments
+                <ShieldCheck className="size-4 text-brand" />
+                Secure booking
               </span>
               <span className="inline-flex items-center gap-2">
-                <QrCode className="size-4 text-brand" aria-hidden="true" />
-                Mobile QR tickets
+                <Ticket className="size-4 text-brand" />
+                Digital tickets
               </span>
               <span className="inline-flex items-center gap-2">
-                <BadgeCheck className="size-4 text-brand" aria-hidden="true" />
-                Verified transactions
+                <QrCode className="size-4 text-brand" />
+                QR entry
               </span>
             </div>
           </div>
 
-          {spotlight ? (
-            <div className="relative mx-auto w-full max-w-xl lg:ml-auto">
-              <div
-                aria-hidden="true"
-                className="absolute -inset-5 rounded-4xl bg-brand/10 blur-3xl"
-              />
-              <div className="relative">
-                <div className="mb-4 flex items-center justify-between">
-                  <p className="text-xs font-bold tracking-[0.2em] text-muted uppercase">
-                    In the spotlight
-                  </p>
-                  <span className="flex items-center gap-2 text-xs font-semibold text-brand">
-                    <span className="size-1.5 rounded-full bg-brand" />
-                    Featured experience
-                  </span>
-                </div>
-                <HeroSpotlight event={spotlight} />
-              </div>
-            </div>
-          ) : (
-            <div className="hidden min-h-96 items-center justify-center rounded-3xl border border-dashed border-line bg-panel/30 p-10 text-center lg:flex">
-              <div className="max-w-xs">
-                <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-2xl border border-brand/20 bg-brand/10 text-brand">
-                  <QrCode className="size-7" aria-hidden="true" />
-                </div>
-                <p className="text-lg font-bold text-fg">
-                  Your next experience starts here.
-                </p>
-                <p className="mt-2 text-sm leading-relaxed text-muted">
-                  Explore the latest events and find something worth showing
-                  up for.
+          <div className="relative z-10 mx-auto w-full max-w-md lg:ml-auto">
+            {spotlight ? (
+              <HeroSpotlight event={spotlight} />
+            ) : (
+              <div className="rounded-3xl border border-white/10 bg-panel/80 p-8 backdrop-blur-xl">
+                <CalendarDays className="size-9 text-brand" />
+                <h2 className="mt-5 text-2xl font-black text-fg">
+                  Your next experience is waiting.
+                </h2>
+                <p className="mt-3 text-sm leading-7 text-muted">
+                  Explore upcoming events and discover something worth
+                  showing up for.
                 </p>
                 <Link
                   to="/events"
@@ -207,47 +234,61 @@ export default function Home() {
                   Explore events
                 </Link>
               </div>
-            </div>
-          )}
+            )}
+
+            <p className="mt-4 text-center text-[10px] font-bold tracking-[0.18em] text-white/45 uppercase">
+              Find it. Book it. Experience it.
+            </p>
+          </div>
+        </div>
+
+        <div className="absolute right-0 bottom-0 left-0 h-px bg-linear-to-r from-transparent via-brand/60 to-transparent" />
+      </section>
+
+      {/* CATEGORY DISCOVERY */}
+      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:px-8 lg:pt-20">
+        <SectionHeading
+          eyebrow="Find your scene"
+          title="What are you in the mood for?"
+          description="Start with what you love. Discover something new along the way."
+        />
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+          {CATEGORIES.map(({ label, value, icon: Icon, description }) => (
+            <Link
+              key={value}
+              to={`/events?category=${value}`}
+              className="group flex min-h-36 flex-col justify-between rounded-2xl border border-line bg-panel/70 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-brand/50 hover:bg-panel sm:min-h-40 sm:p-5"
+            >
+              <span className="flex size-11 items-center justify-center rounded-xl bg-brand/10 text-brand transition-colors group-hover:bg-brand group-hover:text-ink">
+                <Icon className="size-5" aria-hidden="true" />
+              </span>
+              <span>
+                <span className="block text-sm font-extrabold text-fg">
+                  {label}
+                </span>
+                <span className="mt-1 block text-[10px] leading-4 text-muted">
+                  {description}
+                </span>
+              </span>
+            </Link>
+          ))}
         </div>
       </section>
 
-      {/* Personalised recommendations */}
-      {picks.length > 0 ? (
-        <section
-          className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:pt-20"
-          aria-label="Recommended events"
-        >
-          <SectionHeading
-            eyebrow="Selected for you"
-            title="Your kind of experiences."
-            description="Events picked using the events you have attended and saved."
-          />
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {picks.map((event) => (
-              <EventCard key={event.id} event={event} />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {/* Trending events */}
+      {/* TRENDING */}
       {hot.length > 0 ? (
-        <section
-          className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:pt-20"
-          aria-label="Trending events"
-        >
+        <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:px-8 lg:pt-24">
           <SectionHeading
-            eyebrow="The crowd is talking"
-            title="Trending right now."
-            description="Discover the events attracting attention and selling tickets."
+            eyebrow="The events getting attention"
+            title="Everyone's talking."
+            description="See what's attracting the crowd right now."
             action={
               <Link
                 to="/events"
-                className="hidden items-center gap-2 text-sm font-bold text-brand transition-colors hover:text-white sm:inline-flex"
+                className="inline-flex items-center gap-2 text-sm font-bold text-brand transition-colors hover:text-white"
               >
-                Explore all events
-                <ArrowRight className="size-4" aria-hidden="true" />
+                All events <ArrowUpRight className="size-4" />
               </Link>
             }
           />
@@ -259,22 +300,35 @@ export default function Home() {
         </section>
       ) : null}
 
-      {/* Upcoming events */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-20">
+      {/* PERSONAL RECOMMENDATIONS */}
+      {picks.length > 0 ? (
+        <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:px-8">
+          <SectionHeading
+            eyebrow="Picked around you"
+            title="Made for your kind of plans."
+            description="Recommendations informed by the events you have attended and saved."
+          />
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {picks.map((event) => (
+              <EventCard key={event.id} event={event} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* UPCOMING EVENTS */}
+      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
         <SectionHeading
-          eyebrow="Find your next plan"
+          eyebrow="Make a plan"
           title="Coming up."
-          description="The next experiences on the calendar. Find your place and make a plan."
+          description="Your next great experience could be closer than you think."
           action={
-            hasMore ? (
-              <Link
-                to="/events"
-                className="hidden items-center gap-2 text-sm font-bold text-brand transition-colors hover:text-white sm:inline-flex"
-              >
-                View all events
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
-            ) : undefined
+            <Link
+              to="/events"
+              className="inline-flex items-center gap-2 text-sm font-bold text-brand transition-colors hover:text-white"
+            >
+              Browse the calendar <ArrowRight className="size-4" />
+            </Link>
           }
         />
 
@@ -286,9 +340,13 @@ export default function Home() {
         />
 
         {hasMore ? (
-          <div className="mt-10 flex justify-center sm:hidden">
-            <Link to="/events" className={buttonClasses("secondary")}>
-              View all events
+          <div className="mt-10 flex justify-center">
+            <Link
+              to="/events"
+              className={`${buttonClasses("secondary")} gap-2`}
+            >
+              Discover all events
+              <ArrowRight className="size-4" />
             </Link>
           </div>
         ) : null}
@@ -296,47 +354,77 @@ export default function Home() {
 
       <RecentlyViewed />
 
-      {/* Platform benefits */}
-      <section className="relative overflow-hidden border-t border-line bg-panel/45">
+      {/* ORGANISER CONVERSION */}
+      <section className="relative isolate overflow-hidden border-y border-white/10 bg-panel">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-32 left-1/2 size-96 -translate-x-1/2 rounded-full bg-brand/5 blur-[100px]"
+          className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_50%,rgba(255,96,61,0.17),transparent_48%),linear-gradient(110deg,#171B24,#0B0D12)]"
         />
-        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-20">
-          <div className="mb-10 max-w-2xl">
-            <p className="mb-3 text-xs font-bold tracking-[0.2em] text-brand uppercase">
-              The Ticket Take It difference
+
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_auto] lg:px-8 lg:py-20">
+          <div className="max-w-2xl">
+            <p className="mb-3 text-[10px] font-black tracking-[0.22em] text-brand uppercase">
+              For event organisers
             </p>
-            <h2 className="text-3xl font-black tracking-tight text-fg sm:text-4xl">
-              Less worrying.
-              <span className="text-brand"> More living.</span>
+            <h2 className="text-3xl leading-tight font-black tracking-tighter text-fg sm:text-5xl">
+              You create the moment.
+              <span className="block text-brand">We'll help fill the room.</span>
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
-              A simpler way to discover events, book your place and arrive
-              ready for the experience.
+            <p className="mt-5 max-w-xl text-sm leading-7 text-muted sm:text-base">
+              Publish your event, manage ticket sales and give your audience
+              a simpler way to book and show up.
             </p>
           </div>
 
-          <div className="grid gap-5 md:grid-cols-3">
-            {HIGHLIGHTS.map(({ icon: Icon, title, text }) => (
-              <article
-                key={title}
-                className="rounded-2xl border border-line bg-ink/70 p-6 transition-colors hover:border-brand/35"
-              >
-                <div className="mb-5 flex size-12 items-center justify-center rounded-xl border border-brand/20 bg-brand/10 text-brand">
-                  <Icon className="size-5" aria-hidden="true" />
-                </div>
-                <h3 className="text-lg font-bold text-fg">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">
-                  {text}
-                </p>
-              </article>
-            ))}
+          <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
+            <Link
+              to="/seller/apply"
+              className={`${buttonClasses("primary", "lg")} justify-center gap-2`}
+            >
+              Start selling tickets
+              <ArrowUpRight className="size-4" />
+            </Link>
+            <Link
+              to="/events"
+              className={`${buttonClasses("secondary", "lg")} justify-center`}
+            >
+              Explore events
+            </Link>
           </div>
+        </div>
+      </section>
+
+      {/* TRUST AND PLATFORM BENEFITS */}
+      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+        <div className="mb-10 max-w-2xl">
+          <p className="mb-3 text-[10px] font-black tracking-[0.22em] text-brand uppercase">
+            The Ticket Take It difference
+          </p>
+          <h2 className="text-3xl leading-tight font-black tracking-tighter text-fg sm:text-4xl">
+            More than a ticket.
+            <span className="block text-muted">A way into the experience.</span>
+          </h2>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          {HIGHLIGHTS.map(({ icon: Icon, title, text }) => (
+            <article
+              key={title}
+              className="rounded-2xl border border-line bg-panel/65 p-6 transition-colors hover:border-brand/35"
+            >
+              <span className="mb-6 flex size-12 items-center justify-center rounded-xl border border-brand/20 bg-brand/10 text-brand">
+                <Icon className="size-5" aria-hidden="true" />
+              </span>
+              <h3 className="text-lg font-extrabold text-fg">{title}</h3>
+              <p className="mt-3 text-sm leading-7 text-muted">{text}</p>
+            </article>
+          ))}
         </div>
       </section>
     </main>
   );
 }
 
-/* End of file */
+/*
+ * END OF FILE: frontend/src/pages/public/Home.tsx
+ */
