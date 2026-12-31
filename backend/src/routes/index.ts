@@ -9,6 +9,7 @@ import adminGate from "../middleware/adminGate.middleware";
 import authRoutes from "../modules/auth/auth.routes";
 import usersRoutes from "../modules/users/users.routes";
 import sellersRoutes from "../modules/sellers/sellers.routes";
+import sellerReviewRoutes from "../modules/sellers/review.routes";
 import eventsRoutes from "../modules/events/events.routes";
 import ordersRoutes from "../modules/orders/orders.routes";
 import ticketPdfRoutes from "../modules/orders/ticketPdf.routes";
@@ -43,6 +44,7 @@ router.use("/auth", authRoutes);
 router.use("/users", usersRoutes);
 router.use("/sellers/dashboard", sellerDashboardRoutes); // before /sellers, which has its own routes
 router.use("/sellers", sellersRoutes);
+router.use("/seller-review", sellerReviewRoutes); // application details and messages
 router.use("/events", eventsRoutes);
 router.use("/orders", ordersRoutes);
 router.use("/tickets", ticketPdfRoutes);

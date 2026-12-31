@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Mail, Phone, Store, User } from "lucide-react";
+import { AdminSellerDetails } from "../../components/SellerThread";
 import Alert from "../../components/ui/Alert";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
@@ -132,8 +133,8 @@ export default function AdminSellers() {
           <ul className="space-y-3">
             {items.map((seller) => (
               <li key={seller.id}>
-                <Card className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="min-w-0">
+                <Card className="flex flex-col gap-4 p-5 lg:flex-row lg:items-start lg:justify-between">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="font-semibold text-fg">{seller.businessName}</h2>
                       <Badge tone={sellerStatusTone(seller.status)}>{SELLER_STATUS_LABEL[seller.status]}</Badge>
@@ -160,6 +161,7 @@ export default function AdminSellers() {
                       Applied {formatDateTime(seller.createdAt)}
                       {seller.approvedAt ? ` · approved ${formatDateTime(seller.approvedAt)}` : ""}
                     </p>
+                    <AdminSellerDetails sellerId={seller.id} />
                   </div>
 
                   <div className="flex shrink-0 flex-wrap gap-2">

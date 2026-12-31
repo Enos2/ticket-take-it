@@ -59,7 +59,8 @@ export default function Navbar() {
           <NavLink to="/events" className={linkClass}>
             Events
           </NavLink>
-          {user ? (
+          {/* admins don't buy tickets */}
+          {user && user.role !== "ADMIN" ? (
             <NavLink to="/account/tickets" className={linkClass}>
               My tickets
             </NavLink>
@@ -119,7 +120,7 @@ export default function Navbar() {
             <NavLink to="/events" className={linkClass} onClick={close}>
               Events
             </NavLink>
-            {user ? (
+            {user && user.role !== "ADMIN" ? (
               <>
                 <NavLink to="/account/tickets" className={linkClass} onClick={close}>
                   My tickets

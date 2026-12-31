@@ -75,7 +75,6 @@ export default function AdminLayout() {
     { to: "/admin/refunds", label: "Refunds", count: stats.data?.paymentsNeedingRefund },
     { to: "/admin/payouts", label: "Payouts" },
     { to: "/admin/resale", label: "Resale", count: resaleOwed.data?.length },
-    { to: "/admin/users", label: "Users" },
     { to: "/admin/audit", label: "Audit log" },
     { to: "/admin/system", label: "System" },
   ];

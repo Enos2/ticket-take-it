@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/components/layout/AccountLayout.tsx
-// PURPOSE: Frame for the signed-in area: a heading and tabs for tickets, orders, transfers, resale and settings.
+// PURPOSE: Frame for the signed-in area: a heading and tabs. Admins only get settings.
 // ==========================================
 import { NavLink, Outlet } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -34,26 +34,31 @@ export default function AccountLayout() {
       </header>
 
       <nav className="mb-8 flex gap-1 overflow-x-auto pb-2" aria-label="Account">
-        <NavLink to="/account/tickets" className={tabClass}>
-          My tickets
-        </NavLink>
-        <NavLink to="/account/orders" className={tabClass}>
-          My orders
-        </NavLink>
-        <NavLink to="/account/transfers" className={tabClass}>
-          Transfers
-          {waiting > 0 ? (
-            <span className="rounded-full bg-brand px-1.5 py-0.5 text-xs leading-none font-bold text-white" aria-label={`${waiting} waiting`}>
-              {waiting}
-            </span>
-          ) : null}
-        </NavLink>
-        <NavLink to="/account/resale" className={tabClass}>
-          Resale
-        </NavLink>
-        <NavLink to="/account/saved" className={tabClass}>
-          Saved
-        </NavLink>
+        {/* Admins hold no tickets, so they only get settings */}
+        {user?.role === "ADMIN" ? null : (
+          <>
+            <NavLink to="/account/tickets" className={tabClass}>
+              My tickets
+            </NavLink>
+            <NavLink to="/account/orders" className={tabClass}>
+              My orders
+            </NavLink>
+            <NavLink to="/account/transfers" className={tabClass}>
+              Transfers
+              {waiting > 0 ? (
+                <span className="rounded-full bg-brand px-1.5 py-0.5 text-xs leading-none font-bold text-white" aria-label={`${waiting} waiting`}>
+                  {waiting}
+                </span>
+              ) : null}
+            </NavLink>
+            <NavLink to="/account/resale" className={tabClass}>
+              Resale
+            </NavLink>
+            <NavLink to="/account/saved" className={tabClass}>
+              Saved
+            </NavLink>
+          </>
+        )}
         <NavLink to="/account/settings" className={tabClass}>
           Settings
         </NavLink>

@@ -1,12 +1,13 @@
 // ==========================================
 // FILE: frontend/src/components/layout/SellerLayout.tsx
-// PURPOSE: Frame for the seller area. Shows the right screen for each stage of a seller application.
+// PURPOSE: Frame for the seller area. Shows the right screen for each stage of a seller application, with messages while it is reviewed.
 // ==========================================
 import { useState } from "react";
 import { Link, NavLink, Navigate, Outlet } from "react-router-dom";
 import { Ban, Clock, QrCode, Store } from "lucide-react";
 import { cx } from "../../lib/cx";
 import { useAuth } from "../../lib/authStore";
+import { ApplicantMessages } from "../SellerThread";
 import Button from "../ui/Button";
 import Card from "../ui/Card";
 import EmptyState from "../ui/EmptyState";
@@ -67,6 +68,7 @@ export default function SellerLayout() {
           >
             Check my status
           </Button>
+          <ApplicantMessages />
         </Card>
       </div>
     );

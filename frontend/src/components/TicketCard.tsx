@@ -1,6 +1,6 @@
 // ==========================================
 // FILE: frontend/src/components/TicketCard.tsx
-// PURPOSE: One ticket, styled like a ticket stub: QR code, seat, directions, PDF download and Add to calendar.
+// PURPOSE: One ticket, styled like a ticket stub with the event picture: QR code, seat, directions, PDF download and Add to calendar.
 // ==========================================
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -13,6 +13,7 @@ import type { TicketStatus } from "../lib/types";
 import AddToCalendar from "./AddToCalendar";
 import DownloadTicketButton from "./DownloadTicketButton";
 import QrFullscreen from "./QrFullscreen";
+import TicketBanner from "./TicketBanner";
 import Badge from "./ui/Badge";
 import Card from "./ui/Card";
 
@@ -50,6 +51,7 @@ export default function TicketCard({
   return (
     <Card className="overflow-hidden">
       <div className={cx("h-1.5", status === "VALID" ? "bg-linear-to-r from-brand via-gold to-brand" : "bg-line")} aria-hidden="true" />
+      <TicketBanner ticketId={ticketId} />
       <div className="flex flex-col sm:flex-row">
         <div className="flex-1 p-5">
           <div className="flex flex-wrap items-center gap-2">
