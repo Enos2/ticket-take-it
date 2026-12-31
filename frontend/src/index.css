@@ -1,113 +1,200 @@
-﻿/* ==========================================
-   FILE: frontend/src/index.css
-   PURPOSE: Global stylesheet: one colour theme each for buyers, sellers and admins.
-   ========================================== */
+﻿/*
+PROJECT: Ticket Take It
+PATH: frontend/src/index.css
+STATUS: Cinematic 2.0 — Global design foundation
+PURPOSE: Establish one consistent visual identity across public, customer,
+seller, scanner and administrator experiences.
+DETAILED EXPLANATION:
+Defines the midnight and charcoal surfaces, electric coral accent,
+typography, focus states, selection, scrollbars and shared visual utilities.
+Area-specific styling must not override the brand palette.
+*/
+
+/* Tailwind CSS v4 */
 @import "tailwindcss";
 
-/* Buyers and public pages: orange and black. "gold" is the accent colour in every theme. */
 @theme {
-  --color-ink: #0c0a09;
-  --color-panel: #1a1512;
-  --color-panel-2: #261e18;
-  --color-line: #3a2d22;
-  --color-fg: #faf7f5;
-  --color-muted: #b0a49b;
-  --color-brand: #e85d04;
-  --color-brand-hover: #c2410c;
-  --color-gold: #ff9f1c;
-  --color-ok: #34d399;
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --color-ink: #0B0D12;
+  --color-panel: #171B24;
+  --color-panel-2: #202631;
+  --color-line: #303744;
+  --color-fg: #F4F3EF;
+  --color-muted: #858B98;
+  --color-brand: #FF603D;
+  --color-brand-hover: #E94D2C;
+  --color-gold: #FF8065;
+  --color-ok: #34D399;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
 :root {
-  --glow-a: 232, 93, 4;
-  --glow-b: 255, 159, 28;
   color-scheme: dark;
+
+  --color-ink: #0B0D12;
+  --color-panel: #171B24;
+  --color-panel-2: #202631;
+  --color-line: #303744;
+  --color-fg: #F4F3EF;
+  --color-muted: #858B98;
+  --color-brand: #FF603D;
+  --color-brand-hover: #E94D2C;
+  --color-gold: #FF8065;
+  --color-ok: #34D399;
+
+  --glow-a: 255, 96, 61;
+  --glow-b: 255, 128, 101;
+
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Sellers and door staff: luminous blue and black */
-:root[data-theme="seller"] {
-  --color-ink: #04060d;
-  --color-panel: #0b1120;
-  --color-panel-2: #121b31;
-  --color-line: #1f2d4d;
-  --color-fg: #f2f6ff;
-  --color-muted: #93a3c2;
-  --color-brand: #1d63ff;
-  --color-brand-hover: #124ad1;
-  --color-gold: #3ec5ff;
-  --glow-a: 29, 99, 255;
-  --glow-b: 62, 197, 255;
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--color-ink);
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
 }
 
-/* Admin: white and yellow */
-:root[data-theme="admin"] {
-  color-scheme: light;
-  --color-ink: #ffffff;
-  --color-panel: #fffdf2;
-  --color-panel-2: #fef6c7;
-  --color-line: #f1df8a;
-  --color-fg: #1c1917;
-  --color-muted: #57534e;
-  --color-brand: #facc15;
-  --color-brand-hover: #eab308;
-  --color-gold: #8a5a00;
-  --color-ok: #047857;
-  --glow-a: 250, 204, 21;
-  --glow-b: 253, 224, 71;
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  overflow-x: hidden;
+  background:
+    radial-gradient(
+      ellipse at 50% -18rem,
+      rgba(var(--glow-a), 0.105),
+      transparent 42rem
+    ),
+    var(--color-ink);
+  color: var(--color-fg);
 }
 
-/* Yellow is too light for white lettering, or for text on white */
-[data-theme="admin"] .bg-brand,
-[data-theme="admin"] .hover\:bg-brand:hover {
-  color: #1c1917;
+body,
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
 }
 
-[data-theme="admin"] .text-brand {
-  color: #a16207;
+button,
+a,
+input,
+textarea,
+select {
+  -webkit-tap-highlight-color: transparent;
 }
 
-[data-theme="admin"] .shadow-lg {
-  --tw-shadow-color: rgb(120 90 0 / 0.12);
+button:not(:disabled),
+summary,
+select {
+  cursor: pointer;
 }
 
-/* The wordmark has white lettering */
-[data-theme="admin"] img[src="/logo-wordmark.png"] {
-  filter: invert(1) hue-rotate(180deg);
+a {
+  color: inherit;
+  text-decoration: none;
 }
 
-@layer base {
-  body {
-    background-color: var(--color-ink);
-    color: var(--color-fg);
-    -webkit-font-smoothing: antialiased;
-  }
-
-  :focus-visible {
-    outline: 2px solid var(--color-gold);
-    outline-offset: 2px;
-  }
-
-  button:not(:disabled),
-  summary,
-  select {
-    cursor: pointer;
-  }
-
-  ::selection {
-    background-color: var(--color-brand-hover);
-    color: #ffffff;
-  }
+img,
+video,
+svg {
+  max-width: 100%;
 }
+
+img {
+  height: auto;
+}
+
+::selection {
+  background: rgba(var(--glow-a), 0.85);
+  color: #ffffff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 3px;
+}
+
+/* Shared cinematic surfaces */
+.cinematic-surface {
+  border: 1px solid var(--color-line);
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.035),
+      transparent 48%
+    ),
+    var(--color-panel);
+}
+
+.cinematic-glow {
+  box-shadow:
+    0 0 0 1px rgba(var(--glow-a), 0.08),
+    0 18px 55px rgba(0, 0, 0, 0.28);
+}
+
+.cinematic-divider {
+  height: 1px;
+  border: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-line) 15%,
+    var(--color-line) 85%,
+    transparent
+  );
+}
+
+/* Subtle scrollbar styling */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3B414D var(--color-ink);
+}
+
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--color-ink);
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 2px solid var(--color-ink);
+  border-radius: 999px;
+  background: #3B414D;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--color-muted);
+}
+
+/*
+Advertising design requirements:
+- Sponsored content must be visibly labelled.
+- Platform-owned campaigns and third-party advertisements must have
+  separate placement and reporting logic.
+- Do not insert intrusive advertising into checkout, payment confirmation,
+  ticket wallet or QR check-in experiences.
+- Advertising components will be introduced in a later development phase.
+*/
 
 @media (prefers-reduced-motion: reduce) {
   *,
-  ::before,
-  ::after {
-    transition-duration: 0.01ms !important;
+  *::before,
+  *::after {
     scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
-/* ==========================================
-   END OF FILE: frontend/src/index.css
-   ========================================== */
+
+/* End of file */

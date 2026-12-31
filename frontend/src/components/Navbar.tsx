@@ -1,7 +1,15 @@
-// ==========================================
-// FILE: frontend/src/components/Navbar.tsx
-// PURPOSE: Slim top navigation, led by the TTI icon + Ticket Take It wordmark, with notifications.
-// ==========================================
+
+/*
+ * PROJECT: Ticket Take It
+ * PATH: frontend/src/components/Navbar.tsx
+ * STATUS: CINEMATIC REDESIGN - LOGO SIZE CORRECTION
+ * PURPOSE: Provide a compact, responsive navigation bar with correctly proportioned brand assets.
+ * DETAILED EXPLANATION:
+ * - Preserves authentication, role-based navigation and notification functionality.
+ * - Preserves mobile navigation and sign-out behaviour.
+ * - Controls logo dimensions directly to prevent global image styles from enlarging them.
+ */
+
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { LogOut, Menu, X } from "lucide-react";
@@ -12,7 +20,12 @@ import Button from "./ui/Button";
 import { buttonClasses } from "./ui/styles";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  cx("rounded-md px-3 py-1.5 text-sm font-medium transition-colors", isActive ? "text-gold" : "text-muted hover:text-fg");
+  cx(
+    "rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
+    isActive
+      ? "bg-brand/10 text-brand"
+      : "text-muted hover:bg-white/[0.04] hover:text-fg",
+  );
 
 export default function Navbar() {
   const user = useAuth((s) => s.user);
@@ -22,7 +35,6 @@ export default function Navbar() {
   const close = () => setOpen(false);
   const firstName = user?.fullName.split(" ")[0];
 
-  // Buyers see "Sell tickets", sellers see their dashboard and admins see the admin area.
   const roleLink =
     user?.role === "ADMIN"
       ? { to: "/admin", label: "Admin" }
@@ -33,38 +45,57 @@ export default function Navbar() {
           : null;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-ink/85 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        {/*
-          Logo: icon on the left, wordmark to its right.
-          Both PNGs are transparent. The icon file has empty space around the
-          artwork, so it sits in a small clipped box and is scaled up slightly
-          so only the artwork takes up room. That keeps the navbar slim.
-        */}
-        <Link to="/" onClick={close} className="flex shrink-0 items-center gap-2.5" aria-label="Ticket Take It, home">
-          <span className="relative block h-8 w-16 shrink-0 overflow-hidden" aria-hidden="true">
+    <header className="sticky top-0 z-40 border-b border-white/8 bg-ink/90 shadow-lg shadow-black/10 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <Link
+          to="/"
+          onClick={close}
+          className="flex min-w-0 shrink-0 items-center gap-2.5"
+          aria-label="Ticket Take It, home"
+        >
+          <span
+            className="relative block h-9 w-10 shrink-0 overflow-hidden"
+            aria-hidden="true"
+          >
             <img
               src="/logo-icon.png"
               alt=""
               width={512}
               height={512}
-              className="absolute left-1/2 top-1/2 h-auto w-[108%] max-w-none -translate-x-1/2 -translate-y-1/2"
+              className="absolute left-1/2 top-1/2 max-w-none -translate-x-1/2 -translate-y-1/2"
+              style={{ width: "112%", height: "auto" }}
             />
           </span>
-          <img src="/logo-wordmark.png" alt="Ticket Take It" width={720} height={75} className="h-4 w-auto sm:h-5" />
+
+          <img
+            src="/logo-wordmark.png"
+            alt="Ticket Take It"
+            width={720}
+            height={75}
+            className="block w-auto object-contain"
+            style={{
+              height: "22px",
+              maxHeight: "22px",
+              maxWidth: "190px",
+              width: "auto",
+            }}
+          />
         </Link>
 
-        {/* desktop */}
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+        <nav
+          className="hidden items-center gap-1 md:flex"
+          aria-label="Main navigation"
+        >
           <NavLink to="/events" className={linkClass}>
-            Events
+            Explore
           </NavLink>
-          {/* admins don't buy tickets */}
+
           {user && user.role !== "ADMIN" ? (
             <NavLink to="/account/tickets" className={linkClass}>
               My tickets
             </NavLink>
           ) : null}
+
           {roleLink ? (
             <NavLink to={roleLink.to} className={linkClass}>
               {roleLink.label}
@@ -72,20 +103,26 @@ export default function Navbar() {
           ) : null}
         </nav>
 
-        {/* one bell for both screen sizes */}
         {user ? (
           <div className="ml-auto md:order-last md:ml-0">
             <NotificationBell key={user.id} userId={user.id} />
           </div>
         ) : null}
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-4 md:flex">
           {user ? (
             <>
               <span className="text-sm text-muted">
-                Hi, <span className="font-semibold text-fg">{firstName}</span>
+                Welcome back,{" "}
+                <span className="font-semibold text-fg">{firstName}</span>
               </span>
-              <Button variant="ghost" size="sm" icon={<LogOut className="size-4" aria-hidden="true" />} onClick={() => void logout()}>
+
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<LogOut className="size-4" aria-hidden="true" />}
+                onClick={() => void logout()}
+              >
                 Sign out
               </Button>
             </>
@@ -101,42 +138,63 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* mobile toggle */}
         <button
           type="button"
-          className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-panel hover:text-fg md:hidden"
-          onClick={() => setOpen((v) => !v)}
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-line text-muted transition-colors hover:border-brand/50 hover:text-fg md:hidden"
+          onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
           aria-label={open ? "Close menu" : "Open menu"}
         >
-          {open ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
+          {open ? (
+            <X className="size-5" aria-hidden="true" />
+          ) : (
+            <Menu className="size-5" aria-hidden="true" />
+          )}
         </button>
       </div>
 
-      {/* mobile panel */}
       {open ? (
-        <div className="border-t border-line bg-ink px-4 pb-4 md:hidden">
-          <nav className="flex flex-col py-2" aria-label="Main">
+        <div className="border-t border-line bg-panel/95 px-4 pb-5 backdrop-blur-xl md:hidden">
+          <nav
+            className="flex flex-col gap-1 py-3"
+            aria-label="Mobile navigation"
+          >
             <NavLink to="/events" className={linkClass} onClick={close}>
-              Events
+              Explore events
             </NavLink>
+
             {user && user.role !== "ADMIN" ? (
               <>
-                <NavLink to="/account/tickets" className={linkClass} onClick={close}>
+                <NavLink
+                  to="/account/tickets"
+                  className={linkClass}
+                  onClick={close}
+                >
                   My tickets
                 </NavLink>
-                <NavLink to="/account/orders" className={linkClass} onClick={close}>
+
+                <NavLink
+                  to="/account/orders"
+                  className={linkClass}
+                  onClick={close}
+                >
                   My orders
                 </NavLink>
               </>
             ) : null}
+
             {roleLink ? (
-              <NavLink to={roleLink.to} className={linkClass} onClick={close}>
+              <NavLink
+                to={roleLink.to}
+                className={linkClass}
+                onClick={close}
+              >
                 {roleLink.label}
               </NavLink>
             ) : null}
           </nav>
-          <div className="flex flex-col gap-2 pt-2">
+
+          <div className="flex flex-col gap-2 border-t border-line pt-4">
             {user ? (
               <Button
                 variant="secondary"
@@ -150,10 +208,19 @@ export default function Navbar() {
               </Button>
             ) : (
               <>
-                <Link to="/login" onClick={close} className={buttonClasses("secondary")}>
+                <Link
+                  to="/login"
+                  onClick={close}
+                  className={buttonClasses("secondary")}
+                >
                   Sign in
                 </Link>
-                <Link to="/register" onClick={close} className={buttonClasses("primary")}>
+
+                <Link
+                  to="/register"
+                  onClick={close}
+                  className={buttonClasses("primary")}
+                >
                   Create account
                 </Link>
               </>
@@ -164,6 +231,7 @@ export default function Navbar() {
     </header>
   );
 }
-// ==========================================
-// END OF FILE: frontend/src/components/Navbar.tsx
-// ==========================================
+
+/*
+ * END OF FILE: frontend/src/components/Navbar.tsx
+ */
