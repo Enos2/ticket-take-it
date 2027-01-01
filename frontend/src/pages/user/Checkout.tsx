@@ -2,15 +2,13 @@
 /*
  * PROJECT: Ticket Take It
  * PATH: frontend/src/pages/user/Checkout.tsx
- * STATUS: CINEMATIC 2.1 — CHECKOUT REDESIGN
- * PURPOSE: Deliver a polished and responsive ticket payment experience.
+ * STATUS: PURE-CONTRAST CHECKOUT REDESIGN
+ * PURPOSE: Securely collect payment for an existing ticket order.
  * DETAILED EXPLANATION:
- * - Preserves Paystack, Stripe and M-Pesa payment integrations.
- * - Preserves payment verification and order status handling.
- * - Preserves reservation countdown and order cancellation.
- * - Preserves Kenyan phone validation.
- * - Improves payment selection, price presentation and responsive layout.
- * - Does not introduce advertisements into the payment experience.
+ * Preserves Paystack, Stripe and M-Pesa initialization and redirects.
+ * Preserves payment-status polling, reservation expiry, Kenyan phone validation,
+ * order cancellation, order summaries and query-cache invalidation.
+ * No advertisements are displayed in checkout.
  */
 
 import { useEffect, useState } from "react";
@@ -20,7 +18,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Clock,
+  Clock3,
   CreditCard,
   Globe,
   LockKeyhole,
@@ -43,10 +41,7 @@ import { useAuth } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
 import { formatMoney } from "../../lib/format";
 import { formatCountdown, isUnpaid, orderTitle } from "../../lib/orders";
-import type {
-  AnyInitializedPayment,
-  AvailablePaymentMethods,
-} from "../../lib/payments";
+import type { AnyInitializedPayment, AvailablePaymentMethods } from "../../lib/payments";
 import { useCountdown } from "../../lib/useCountdown";
 import { usePaymentStatus } from "../../lib/usePaymentStatus";
 import { useTitle } from "../../lib/useTitle";
@@ -65,57 +60,55 @@ const paymentIcons = {
 
 function CheckoutHeading() {
   return (
-    <div className="mb-8">
+    <header className="mb-8">
       <Link
         to="/account/orders"
-        className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-muted transition-colors hover:text-fg"
+        className="mb-7 inline-flex items-center gap-2 text-sm font-semibold text-white/55 transition-colors hover:text-[#FF5A1F]"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
         Back to orders
       </Link>
 
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <p className="mb-2 text-xs font-bold tracking-[0.2em] text-brand uppercase">
-            Almost there
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.22em] text-[#FF5A1F]">
+            Complete your reservation
           </p>
-
-          <h1 className="text-4xl font-black tracking-tight text-fg sm:text-5xl">
-            Checkout<span className="text-brand">.</span>
+          <h1 className="text-4xl font-black tracking-tight text-white sm:text-5xl">
+            Checkout<span className="text-[#FF5A1F]">.</span>
           </h1>
-
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
-            Complete your payment and get ready for an experience worth
-            remembering.
+          <p className="mt-3 max-w-xl text-sm leading-6 text-white/55 sm:text-base">
+            One final step. Complete your payment and your tickets will be ready in your account.
           </p>
         </div>
 
-        <div className="hidden items-center gap-2 rounded-full border border-ok/20 bg-ok/5 px-4 py-2 text-xs font-bold text-ok sm:inline-flex">
-          <LockKeyhole className="size-3.5" aria-hidden="true" />
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white/65">
+          <LockKeyhole className="size-4 text-[#FF5A1F]" aria-hidden="true" />
           Secure checkout
         </div>
       </div>
 
-      <div className="mt-7 flex items-center gap-3">
-        <div className="flex size-8 items-center justify-center rounded-full bg-brand text-xs font-black text-white">
-          1
+      <div className="mt-8 grid grid-cols-3 gap-2" aria-label="Checkout progress">
+        <div>
+          <div className="h-1 rounded-full bg-[#FF5A1F]" />
+          <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#FF5A1F]">
+            01 · Payment
+          </p>
         </div>
-        <div className="h-px flex-1 bg-brand/50" />
-        <div className="flex size-8 items-center justify-center rounded-full border border-line bg-panel text-xs font-bold text-muted">
-          2
+        <div>
+          <div className="h-1 rounded-full bg-white/15" />
+          <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-white/35">
+            02 · Confirmation
+          </p>
         </div>
-        <div className="h-px flex-1 bg-line" />
-        <div className="flex size-8 items-center justify-center rounded-full border border-line bg-panel text-xs font-bold text-muted">
-          3
+        <div>
+          <div className="h-1 rounded-full bg-white/15" />
+          <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-white/35">
+            03 · Your tickets
+          </p>
         </div>
       </div>
-
-      <div className="mt-2 flex justify-between text-[10px] font-bold tracking-widest text-muted uppercase">
-        <span className="text-brand">Payment</span>
-        <span>Confirmation</span>
-        <span>Your tickets</span>
-      </div>
-    </div>
+    </header>
   );
 }
 
@@ -137,10 +130,10 @@ function PaymentMethodCard({
   return (
     <label
       className={cx(
-        "group relative flex cursor-pointer items-center gap-4 overflow-hidden rounded-2xl border p-4 transition-all duration-200 sm:p-5",
+        "relative flex cursor-pointer items-center gap-4 rounded-xl border p-4 transition-colors sm:p-5",
         selected
-          ? "border-brand bg-brand/[0.07] shadow-[0_0_0_1px_rgba(255,96,61,0.12)]"
-          : "border-line bg-ink/50 hover:border-white/20 hover:bg-white/2.5",
+          ? "border-[#FF5A1F] bg-[#FF5A1F]/[0.07]"
+          : "border-white/10 bg-black hover:border-white/30",
       )}
     >
       <input
@@ -151,38 +144,34 @@ function PaymentMethodCard({
         onChange={onSelect}
       />
 
-      <div
+      <span
         className={cx(
-          "flex size-12 shrink-0 items-center justify-center rounded-xl transition-colors",
+          "flex size-12 shrink-0 items-center justify-center rounded-xl border",
           selected
-            ? "bg-brand text-white"
-            : "bg-panel-2 text-muted group-hover:text-fg",
+            ? "border-[#FF5A1F]/30 bg-[#FF5A1F]/10 text-[#FF5A1F]"
+            : "border-white/10 bg-white/5 text-white/65",
         )}
       >
         <Icon className="size-5" aria-hidden="true" />
-      </div>
+      </span>
 
-      <div className="min-w-0 flex-1">
-        <p className="font-bold text-fg">{title}</p>
-        <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">
+      <span className="min-w-0 flex-1">
+        <span className="block font-bold text-white">{title}</span>
+        <span className="mt-1 block text-xs leading-5 text-white/50 sm:text-sm">
           {description}
-        </p>
-      </div>
+        </span>
+      </span>
 
       <span
         className={cx(
-          "flex size-6 shrink-0 items-center justify-center rounded-full border transition-colors",
+          "flex size-6 shrink-0 items-center justify-center rounded-full border",
           selected
-            ? "border-brand bg-brand text-white"
-            : "border-line text-transparent",
+            ? "border-[#FF5A1F] bg-[#FF5A1F] text-black"
+            : "border-white/25 text-transparent",
         )}
       >
         {selected ? <Check className="size-3.5" aria-hidden="true" /> : null}
       </span>
-
-      {selected ? (
-        <span className="absolute inset-y-0 left-0 w-1 bg-brand" />
-      ) : null}
     </label>
   );
 }
@@ -223,13 +212,20 @@ export default function Checkout() {
   useEffect(() => {
     if (!waiting) return;
 
-    const id = window.setTimeout(() => setSlow(true), 90_000);
+    const timeoutId = window.setTimeout(() => setSlow(true), 90_000);
 
     return () => {
-      window.clearTimeout(id);
+      window.clearTimeout(timeoutId);
       setSlow(false);
     };
   }, [waiting]);
+
+  useEffect(() => {
+    if (!waiting || !progress.data?.failureReason) return;
+
+    setWaiting(false);
+    setError(progress.data.failureReason);
+  }, [waiting, progress.data?.failureReason]);
 
   useEffect(() => {
     if (!progress.data?.paid || !orderId) return;
@@ -240,13 +236,6 @@ export default function Checkout() {
 
     navigate(`/account/orders/${orderId}?paid=1`, { replace: true });
   }, [progress.data?.paid, orderId, navigate, queryClient]);
-
-  const failureReason = progress.data?.failureReason;
-
-  if (waiting && failureReason) {
-    setWaiting(false);
-    setError(failureReason);
-  }
 
   const pay = useMutation({
     mutationFn: (provider: Provider) =>
@@ -268,10 +257,7 @@ export default function Checkout() {
         return;
       }
 
-      queryClient.removeQueries({
-        queryKey: ["payment-status", orderId],
-      });
-
+      queryClient.removeQueries({ queryKey: ["payment-status", orderId] });
       setWaiting(true);
     },
 
@@ -284,7 +270,6 @@ export default function Checkout() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["my-orders"] });
       void queryClient.invalidateQueries({ queryKey: ["events"] });
-
       navigate("/events", { replace: true });
     },
 
@@ -302,13 +287,16 @@ export default function Checkout() {
       orderQuery.error.status === 404;
 
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
+      <main className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
         {notFound ? (
           <EmptyState
-            icon={<Clock className="size-6" aria-hidden="true" />}
+            icon={<Clock3 className="size-6" aria-hidden="true" />}
             title="Order not found"
             action={
-              <Link to="/events" className={buttonClasses("secondary")}>
+              <Link
+                to="/events"
+                className={buttonClasses("secondary")}
+              >
                 Browse events
               </Link>
             }
@@ -316,7 +304,7 @@ export default function Checkout() {
         ) : (
           <Alert>{errorMessage(orderQuery.error)}</Alert>
         )}
-      </div>
+      </main>
     );
   }
 
@@ -326,9 +314,9 @@ export default function Checkout() {
 
   if (!isUnpaid(order.status)) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
+      <main className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
         <EmptyState
-          icon={<Clock className="size-6" aria-hidden="true" />}
+          icon={<Clock3 className="size-6" aria-hidden="true" />}
           title={
             order.status === "REFUNDED"
               ? "This order was refunded"
@@ -341,17 +329,12 @@ export default function Checkout() {
             </Link>
           }
         />
-      </div>
+      </main>
     );
   }
 
   const methods = methodsQuery.data;
-
-  const options: {
-    id: Provider;
-    title: string;
-    text: string;
-  }[] = [];
+  const options: { id: Provider; title: string; text: string }[] = [];
 
   if (methods?.paystack) {
     options.push({
@@ -383,19 +366,19 @@ export default function Checkout() {
   const busy = pay.isPending || pay.isSuccess;
 
   return (
-    <main className="min-h-screen">
+    <main className="min-h-screen bg-black text-white">
       <div className="mx-auto max-w-6xl px-4 py-9 sm:px-6 lg:px-8 lg:py-12">
         <CheckoutHeading />
 
         <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_370px] xl:gap-9">
           <section className="min-w-0">
             {expired ? (
-              <Card className="border border-brand/30 bg-brand/5 p-6">
+              <Card className="border-white/15 bg-[#080808] p-6 shadow-none">
                 <Alert>
                   Your reservation has expired and the tickets were released.{" "}
                   <Link
                     to="/events"
-                    className="font-semibold text-brand underline-offset-4 hover:underline"
+                    className="font-semibold text-[#FF5A1F] underline-offset-4 hover:underline"
                   >
                     Choose your tickets again
                   </Link>
@@ -403,30 +386,29 @@ export default function Checkout() {
                 </Alert>
               </Card>
             ) : waiting ? (
-              <Card className="cinematic-glow flex flex-col items-center border border-brand/30 bg-panel p-8 text-center sm:p-12">
-                <div className="flex size-20 items-center justify-center rounded-full border border-brand/20 bg-brand/10">
+              <Card className="flex flex-col items-center border-white/10 bg-[#080808] p-8 text-center shadow-none sm:p-12">
+                <div className="flex size-20 items-center justify-center rounded-full border border-[#FF5A1F]/25 bg-[#FF5A1F]/10">
                   <Spinner className="size-9" />
                 </div>
 
-                <p className="mt-7 text-xs font-bold tracking-[0.2em] text-brand uppercase">
+                <p className="mt-7 text-xs font-bold uppercase tracking-[0.2em] text-[#FF5A1F]">
                   Payment in progress
                 </p>
 
-                <h2 className="mt-2 text-2xl font-black text-fg">
+                <h2 className="mt-2 text-2xl font-black text-white">
                   Check your phone
                 </h2>
 
-                <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted">
-                  Enter your M-Pesa PIN to approve {total}. This page will
-                  update automatically when the payment is confirmed.
+                <p className="mt-3 max-w-sm text-sm leading-6 text-white/55">
+                  Enter your M-Pesa PIN to approve {total}. This page will update automatically when the payment is confirmed.
                 </p>
 
                 {slow ? (
-                  <Alert variant="info">
-                    The payment prompt is taking longer than usual. If you
-                    already approved the payment, your tickets will appear
-                    shortly. If the prompt never arrived, you can try again.
-                  </Alert>
+                  <div className="mt-5 w-full max-w-lg">
+                    <Alert variant="info">
+                      The payment prompt is taking longer than usual. If you already approved the payment, your tickets will appear shortly. If the prompt never arrived, you can try again.
+                    </Alert>
+                  </div>
                 ) : null}
 
                 <Button
@@ -438,18 +420,16 @@ export default function Checkout() {
                 </Button>
               </Card>
             ) : (
-              <Card className="overflow-hidden border border-line bg-panel p-0">
-                <div className="border-b border-line bg-white/2.5 px-5 py-5 sm:px-7">
+              <Card className="overflow-hidden border-white/10 bg-[#080808] p-0 shadow-none">
+                <div className="border-b border-white/10 px-5 py-5 sm:px-7">
                   <div className="flex items-center gap-3">
-                    <div className="flex size-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                    <div className="flex size-11 items-center justify-center rounded-xl border border-[#FF5A1F]/25 bg-[#FF5A1F]/10 text-[#FF5A1F]">
                       <Wallet className="size-5" aria-hidden="true" />
                     </div>
 
                     <div>
-                      <h2 className="font-extrabold text-fg">
-                        Choose how to pay
-                      </h2>
-                      <p className="mt-0.5 text-xs text-muted">
+                      <h2 className="font-extrabold text-white">Choose how to pay</h2>
+                      <p className="mt-1 text-xs text-white/45">
                         Select your preferred payment method.
                       </p>
                     </div>
@@ -469,15 +449,12 @@ export default function Checkout() {
                     </div>
                   ) : options.length === 0 ? (
                     <Alert variant="info">
-                      Online payments are not available right now. Please try
-                      again later.
+                      Online payments are not available right now. Please try again later.
                     </Alert>
                   ) : (
                     <>
                       <fieldset className="space-y-3">
-                        <legend className="sr-only">
-                          Choose your payment method
-                        </legend>
+                        <legend className="sr-only">Choose your payment method</legend>
 
                         {options.map((option) => (
                           <PaymentMethodCard
@@ -513,12 +490,10 @@ export default function Checkout() {
                         </div>
                       ) : null}
 
-                      <div className="mt-7 border-t border-line pt-6">
+                      <div className="mt-7 border-t border-white/10 pt-6">
                         <div className="mb-4 flex items-center justify-between gap-3">
-                          <span className="text-sm text-muted">
-                            Amount to pay
-                          </span>
-                          <span className="text-2xl font-black tracking-tight text-fg tabular-nums">
+                          <span className="text-sm text-white/50">Amount to pay</span>
+                          <span className="text-2xl font-black tracking-tight text-white tabular-nums">
                             {total}
                           </span>
                         </div>
@@ -527,10 +502,7 @@ export default function Checkout() {
                           size="lg"
                           className="w-full"
                           loading={busy}
-                          disabled={
-                            !selected ||
-                            (selected === "MPESA" && !phoneOk)
-                          }
+                          disabled={!selected || (selected === "MPESA" && !phoneOk)}
                           onClick={() => {
                             if (!selected) return;
                             setError(null);
@@ -543,16 +515,13 @@ export default function Checkout() {
                               ? `Pay ${total} by card`
                               : `Continue to payment · ${total}`}
                           {!busy ? (
-                            <ArrowRight
-                              className="ml-2 size-4"
-                              aria-hidden="true"
-                            />
+                            <ArrowRight className="ml-2 size-4" aria-hidden="true" />
                           ) : null}
                         </Button>
 
-                        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted">
+                        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-white/45">
                           <span className="inline-flex items-center gap-1.5">
-                            <ShieldCheck className="size-4 text-ok" />
+                            <ShieldCheck className="size-4 text-[#FF5A1F]" />
                             Secure payment
                           </span>
                           <span className="inline-flex items-center gap-1.5">
@@ -569,47 +538,31 @@ export default function Checkout() {
           </section>
 
           <aside className="min-w-0">
-            <Card className="cinematic-glow overflow-hidden border border-line bg-panel p-0 lg:sticky lg:top-24">
-              <div className="relative overflow-hidden bg-panel-2 px-6 py-6">
-                <div className="absolute -right-10 -top-14 size-44 rounded-full bg-brand/10 blur-3xl" />
-
-                <div className="relative">
-                  <div className="flex items-center gap-2 text-xs font-bold tracking-[0.16em] text-brand uppercase">
-                    <Ticket className="size-4" aria-hidden="true" />
-                    Your reservation
-                  </div>
-
-                  <h2 className="mt-3 text-xl font-black text-fg">
-                    Order summary
-                  </h2>
-
-                  <p className="mt-1 text-sm text-muted">
-                    {orderTitle(order)}
-                  </p>
-
-                  <p className="mt-4 inline-flex rounded-lg border border-line bg-ink/60 px-3 py-2 text-xs font-semibold tracking-wide text-muted">
-                    REF: {order.reference}
-                  </p>
+            <Card className="overflow-hidden border-white/10 bg-[#080808] p-0 shadow-none lg:sticky lg:top-24">
+              <div className="border-b border-white/10 px-6 py-6">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#FF5A1F]">
+                  <Ticket className="size-4" aria-hidden="true" />
+                  Your reservation
                 </div>
+
+                <h2 className="mt-3 text-xl font-black text-white">Order summary</h2>
+                <p className="mt-1 text-sm text-white/50">{orderTitle(order)}</p>
+
+                <p className="mt-4 inline-flex rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold tracking-wide text-white/55">
+                  REF: {order.reference}
+                </p>
               </div>
 
               <div className="p-6">
                 <ul className="space-y-4">
                   {order.items.map((item) => (
-                    <li
-                      key={item.id}
-                      className="flex items-start justify-between gap-4"
-                    >
+                    <li key={item.id} className="flex items-start justify-between gap-4">
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-fg">
-                          {item.ticketType.name}
-                        </p>
-                        <p className="mt-1 text-xs text-muted">
-                          Quantity: {item.quantity}
-                        </p>
+                        <p className="text-sm font-bold text-white">{item.ticketType.name}</p>
+                        <p className="mt-1 text-xs text-white/40">Quantity: {item.quantity}</p>
                       </div>
 
-                      <span className="shrink-0 text-sm font-semibold text-fg tabular-nums">
+                      <span className="shrink-0 text-sm font-semibold text-white/80 tabular-nums">
                         {formatMoney(
                           order.discountCents > 0
                             ? item.unitPriceCents * item.quantity
@@ -621,49 +574,45 @@ export default function Checkout() {
                   ))}
                 </ul>
 
-                <div className="my-6 border-t border-dashed border-line" />
+                <div className="my-6 border-t border-dashed border-white/15" />
 
                 {order.discountCents > 0 ? (
                   <div className="mb-4 flex items-center justify-between text-sm">
-                    <span className="text-muted">Promo discount</span>
-                    <span className="font-bold text-ok">
+                    <span className="text-white/50">Promo discount</span>
+                    <span className="font-bold text-[#FF5A1F]">
                       -{formatMoney(order.discountCents, order.currency)}
                     </span>
                   </div>
                 ) : null}
 
                 <div className="flex items-end justify-between gap-3">
-                  <span className="text-sm font-semibold text-muted">
-                    Total payable
-                  </span>
-
-                  <span className="text-3xl font-black tracking-tight text-fg tabular-nums">
+                  <span className="text-sm font-semibold text-white/50">Total payable</span>
+                  <span className="text-3xl font-black tracking-tight text-white tabular-nums">
                     {total}
                   </span>
                 </div>
 
                 {secondsLeft !== null && !expired ? (
-                  <div className="mt-6 rounded-2xl border border-brand/25 bg-brand/[0.07] p-4">
-                    <div className="flex items-center gap-2 text-xs font-bold tracking-wide text-brand uppercase">
-                      <Clock className="size-4" aria-hidden="true" />
+                  <div className="mt-6 rounded-xl border border-[#FF5A1F]/30 bg-[#FF5A1F]/6 p-4">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#FF5A1F]">
+                      <Clock3 className="size-4" aria-hidden="true" />
                       Reservation countdown
                     </div>
 
-                    <p className="mt-2 text-3xl font-black tracking-wider text-fg tabular-nums">
+                    <p className="mt-2 text-3xl font-black tracking-wider text-white tabular-nums">
                       {formatCountdown(secondsLeft)}
                     </p>
 
-                    <p className="mt-1 text-xs leading-relaxed text-muted">
-                      Your selected tickets are temporarily held while you
-                      complete payment.
+                    <p className="mt-1 text-xs leading-5 text-white/45">
+                      Your selected tickets are temporarily held while you complete payment.
                     </p>
                   </div>
                 ) : null}
 
-                <div className="mt-6 border-t border-line pt-5">
+                <div className="mt-6 border-t border-white/10 pt-5">
                   {confirmCancel ? (
                     <div>
-                      <p className="mb-3 text-sm font-semibold text-fg">
+                      <p className="mb-3 text-sm font-semibold text-white">
                         Are you sure you want to cancel this order?
                       </p>
 
@@ -692,7 +641,7 @@ export default function Checkout() {
                     <button
                       type="button"
                       onClick={() => setConfirmCancel(true)}
-                      className="text-sm font-medium text-muted underline-offset-4 transition-colors hover:text-brand hover:underline"
+                      className="text-sm font-medium text-white/45 underline-offset-4 transition-colors hover:text-[#FF5A1F] hover:underline"
                     >
                       Cancel this order
                     </button>
@@ -703,8 +652,8 @@ export default function Checkout() {
           </aside>
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-2 text-center text-xs text-muted">
-          <ShieldCheck className="size-4 text-ok" aria-hidden="true" />
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-2 text-center text-xs text-white/40">
+          <ShieldCheck className="size-4 text-[#FF5A1F]" aria-hidden="true" />
           Your payment is processed through the selected payment provider.
         </div>
       </div>
@@ -712,6 +661,4 @@ export default function Checkout() {
   );
 }
 
-/*
- * END OF FILE: frontend/src/pages/user/Checkout.tsx
- */
+/* END OF FILE: frontend/src/pages/user/Checkout.tsx */
