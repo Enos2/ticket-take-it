@@ -1,10 +1,22 @@
-// ==========================================
-// FILE: frontend/src/components/layout/MainLayout.tsx
-// PURPOSE: Page frame for the whole site: navigation, banners for each area, content, event extras and footer.
-// ==========================================
+
+/*
+ * PROJECT: Ticket Take It
+ * PATH: frontend/src/components/layout/MainLayout.tsx
+ * STATUS: Separate workspace shell routing
+ * PURPOSE: Provide public, customer, seller and administrator page framing.
+ * DETAILED EXPLANATION:
+ * - Keeps the existing public navigation and footer for public pages.
+ * - Keeps customer account pages inside the normal consumer site shell.
+ * - Gives seller and admin workspaces their own dedicated layout chrome.
+ * - Suppresses consumer navigation, promotional banners and footer inside
+ *   seller/admin workspaces.
+ * - Preserves checkout assistance, event tools and existing route behaviour.
+ */
+
 import { useEffect } from "react";
 import { Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { useAuth } from "../../lib/authStore";
+
 import AdminWeek from "../AdminWeek";
 import BackToTop from "../BackToTop";
 import CheckoutHelp from "../CheckoutHelp";
@@ -27,49 +39,109 @@ import StickyTicketBar from "../StickyTicketBar";
 export default function MainLayout() {
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
-  const user = useAuth((s) => s.user);
+  const user = useAuth((state) => state.user);
+
   const eventSlug = /^\/events\/([^/]+)$/.exec(pathname)?.[1];
 
   const paying = /^\/checkout\/(?!complete)/.test(pathname);
-  const inAccount = Boolean(user) && pathname.startsWith("/account");
-  const inSeller = user?.role === "SELLER" && pathname === "/seller";
-  const inAdmin = user?.role === "ADMIN" && !user.twoFactorRequired && pathname.startsWith("/admin");
 
-  // A new screen starts at the top. Back and Forward are left to the browser.
+  const inAccount =
+    Boolean(user) && pathname.startsWith("/account");
+
+  const isSellerApplication = pathname === "/seller/apply";
+
+  const inSellerWorkspace =
+    user?.role === "SELLER" &&
+    pathname.startsWith("/seller/") &&
+    !isSellerApplication ||
+    user?.role === "SELLER" && pathname === "/seller";
+
+  const inAdminWorkspace =
+    user?.role === "ADMIN" &&
+    !user.twoFactorRequired &&
+    pathname.startsWith("/admin");
+
+  const inDedicatedWorkspace =
+    inSellerWorkspace || inAdminWorkspace;
+
+  const inSellerDashboard =
+    user?.role === "SELLER" &&
+    pathname === "/seller";
+
   useEffect(() => {
-    if (navigationType !== "POP") window.scrollTo(0, 0);
+    if (navigationType !== "POP") {
+      window.scrollTo(0, 0);
+    }
   }, [pathname, navigationType]);
 
   return (
-    <div className="flex min-h-screen flex-col">
-      {/* Hidden until it receives keyboard focus */}
-      <a href="#content" className="sr-only focus:not-sr-only focus:bg-panel focus:p-3 focus:text-fg">
+    <div className="flex min-h-screen flex-col bg-black text-white">
+      <a
+        href="#content"
+        className="sr-only focus:not-sr-only focus:bg-[#FF5A1F] focus:p-3 focus:text-black"
+      >
         Skip to content
       </a>
-      <SearchShortcut />
-      <Navbar />
-      <OfflineBanner />
-      <EmailBanner />
-      <PendingOrderBanner />
-      <PaidShareBanner />
-      {paying ? <CheckoutSteps /> : null}
-      {inAccount ? <NextEventStrip /> : null}
-      {inAccount && pathname !== "/account/settings" ? <PhoneNudge /> : null}
-      {inAdmin ? <AdminWeek /> : null}
-      {inSeller ? <SellerToday /> : null}
-      {inSeller ? <SellerChecklist /> : null}
-      <main id="content" tabIndex={-1} className="flex-1 focus:outline-none">
+
+      {!inDedicatedWorkspace ? (
+        <>
+          <SearchShortcut />
+          <Navbar />
+          <OfflineBanner />
+          <EmailBanner />
+          <PendingOrderBanner />
+          <PaidShareBanner />
+
+          {paying ? <CheckoutSteps /> : null}
+          {inAccount ? <NextEventStrip /> : null}
+
+          {inAccount && pathname !== "/account/settings" ? (
+            <PhoneNudge />
+          ) : null}
+        </>
+      ) : null}
+
+      {inAdminWorkspace ? <AdminWeek /> : null}
+
+      {inSellerDashboard ? (
+        <>
+          <SellerToday />
+          <SellerChecklist />
+        </>
+      ) : null}
+
+      <main
+        id="content"
+        tabIndex={-1}
+        className="flex-1 bg-black focus:outline-none"
+      >
         <Outlet />
       </main>
-      {paying ? <CheckoutHelp /> : null}
-      {eventSlug ? <EventQuestions key={`q-${eventSlug}`} slug={eventSlug} /> : null}
-      {eventSlug ? <ReportEvent key={eventSlug} slug={eventSlug} /> : null}
-      {eventSlug ? <StickyTicketBar slug={eventSlug} /> : null}
-      <Footer />
-      <BackToTop />
+
+      {!inDedicatedWorkspace ? (
+        <>
+          {paying ? <CheckoutHelp /> : null}
+
+          {eventSlug ? (
+            <EventQuestions key={`q-${eventSlug}`} slug={eventSlug} />
+          ) : null}
+
+          {eventSlug ? (
+            <ReportEvent key={eventSlug} slug={eventSlug} />
+          ) : null}
+
+          {eventSlug ? (
+            <StickyTicketBar slug={eventSlug} />
+          ) : null}
+
+          <Footer />
+          <BackToTop />
+        </>
+      ) : null}
     </div>
   );
 }
-// ==========================================
-// END OF FILE: frontend/src/components/layout/MainLayout.tsx
-// ==========================================
+
+/*
+ * END OF FILE: frontend/src/components/layout/MainLayout.tsx
+ */

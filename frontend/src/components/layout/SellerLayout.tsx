@@ -1,136 +1,394 @@
-// ==========================================
-// FILE: frontend/src/components/layout/SellerLayout.tsx
-// PURPOSE: Frame for the seller area. Shows the right screen for each stage of a seller application, with messages while it is reviewed.
-// ==========================================
+
+/*
+ * PROJECT: Ticket Take It
+ * PATH: frontend/src/components/layout/SellerLayout.tsx
+ * STATUS: Dedicated organiser workspace redesign
+ * PURPOSE: Give approved sellers a business-focused event management interface.
+ * DETAILED EXPLANATION:
+ * - Uses a distinct organiser workspace instead of customer account navigation.
+ * - Provides navigation to event operations, orders, earnings, tax,
+ *   door team and ticket scanning.
+ * - Preserves seller application, pending review, rejection and suspension
+ *   handling.
+ * - Preserves existing seller profile and authentication checks.
+ * - Keeps existing seller route destinations and nested page rendering.
+ */
+
 import { useState } from "react";
-import { Link, NavLink, Navigate, Outlet } from "react-router-dom";
-import { Ban, Clock, QrCode, Store } from "lucide-react";
+import {
+  Link,
+  NavLink,
+  Navigate,
+  Outlet,
+} from "react-router-dom";
+
+import {
+  Activity,
+  Ban,
+  CalendarDays,
+  ChevronRight,
+  Clock,
+  FileText,
+  Plus,
+  QrCode,
+  ReceiptText,
+  ScanLine,
+  Store,
+  Wallet,
+} from "lucide-react";
+
 import { cx } from "../../lib/cx";
 import { useAuth } from "../../lib/authStore";
+
 import { ApplicantMessages } from "../SellerThread";
 import Button from "../ui/Button";
 import Card from "../ui/Card";
 import EmptyState from "../ui/EmptyState";
 import { buttonClasses } from "../ui/styles";
 
-const tabClass = ({ isActive }: { isActive: boolean }) =>
-  cx(
-    "flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors",
-    isActive ? "bg-gold text-ink" : "text-muted hover:bg-panel hover:text-fg"
+const navigation = [
+  {
+    label: "Workspace",
+    items: [
+      {
+        to: "/seller",
+        label: "My events",
+        icon: CalendarDays,
+        end: true,
+      },
+      {
+        to: "/seller/events/new",
+        label: "Create event",
+        icon: Plus,
+      },
+    ],
+  },
+  {
+    label: "Business operations",
+    items: [
+      {
+        to: "/seller/orders",
+        label: "Orders",
+        icon: ReceiptText,
+      },
+      {
+        to: "/seller/earnings",
+        label: "Earnings",
+        icon: Wallet,
+      },
+      {
+        to: "/seller/tax",
+        label: "Tax records",
+        icon: FileText,
+      },
+      {
+        to: "/seller/door",
+        label: "Door team",
+        icon: ScanLine,
+      },
+      {
+        to: "/scan",
+        label: "Scan tickets",
+        icon: QrCode,
+      },
+    ],
+  },
+];
+
+function SellerNavigation({
+  mobile = false,
+}: {
+  mobile?: boolean;
+}) {
+  return (
+    <nav
+      aria-label="Seller workspace navigation"
+      className={
+        mobile
+          ? "flex gap-2 overflow-x-auto pb-2"
+          : "space-y-7"
+      }
+    >
+      {navigation.map((group) => (
+        <div key={group.label} className={mobile ? "contents" : ""}>
+          {!mobile ? (
+            <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/35">
+              {group.label}
+            </p>
+          ) : null}
+
+          <div className={mobile ? "flex gap-2" : "space-y-1"}>
+            {group.items.map((item) => {
+              const Icon = item.icon;
+
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    cx(
+                      "group flex shrink-0 items-center gap-3 border text-sm font-semibold transition-colors",
+                      mobile
+                        ? "rounded-lg px-3 py-2.5"
+                        : "w-full rounded-lg px-3 py-3",
+                      isActive
+                        ? "border-[#FF5A1F]/40 bg-[#FF5A1F] text-black"
+                        : "border-transparent text-white/60 hover:border-white/10 hover:bg-white/4 hover:text-white",
+                    )
+                  }
+                >
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  <span>{item.label}</span>
+                  {!mobile ? (
+                    <ChevronRight
+                      className="ml-auto size-4 opacity-0 transition-opacity group-hover:opacity-60"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </NavLink>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </nav>
   );
+}
 
 export default function SellerLayout() {
-  const user = useAuth((s) => s.user);
-  const reloadUser = useAuth((s) => s.reloadUser);
+  const user = useAuth((state) => state.user);
+  const reloadUser = useAuth((state) => state.reloadUser);
   const [checking, setChecking] = useState(false);
 
-  if (!user) return null; // ProtectedRoute only lets signed-in people reach this
+  if (!user) return null;
 
   if (user.role === "ADMIN") {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-        <EmptyState
-          icon={<Store className="size-6" aria-hidden="true" />}
-          title="This area is for sellers"
-          text="Administrators manage sellers and events from the admin area."
-          action={
-            <Link to="/" className={buttonClasses("secondary")}>
-              Back to home
-            </Link>
-          }
-        />
+      <div className="min-h-screen bg-black px-4 py-16 text-white sm:px-6">
+        <div className="mx-auto max-w-3xl">
+          <EmptyState
+            icon={<Store className="size-6" aria-hidden="true" />}
+            title="Seller workspace unavailable"
+            text="Administrators manage sellers and events from the separate administration control centre."
+            action={
+              <Link
+                to="/admin"
+                className={buttonClasses("primary")}
+              >
+                Open admin control centre
+              </Link>
+            }
+          />
+        </div>
       </div>
     );
   }
 
   const profile = user.sellerProfile;
-  if (!profile) return <Navigate to="/seller/apply" replace />;
+
+  if (!profile) {
+    return <Navigate to="/seller/apply" replace />;
+  }
 
   if (profile.status === "PENDING") {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 sm:px-6">
-        <Card className="flex flex-col items-center p-8 text-center">
-          <Clock className="size-12 text-gold" aria-hidden="true" />
-          <h1 className="mt-5 text-2xl font-extrabold text-fg">Your application is under review</h1>
-          <p className="mt-3 text-sm text-muted">
-            Thank you for applying as <span className="font-semibold text-fg">{profile.businessName}</span>. We check every seller
-            before they can publish events. You will get an email as soon as there is a decision.
-          </p>
-          <Button
-            variant="secondary"
-            className="mt-6"
-            loading={checking}
-            onClick={async () => {
-              setChecking(true);
-              await reloadUser();
-              setChecking(false);
-            }}
-          >
-            Check my status
-          </Button>
-          <ApplicantMessages />
-        </Card>
+      <div className="min-h-screen bg-black px-4 py-12 text-white sm:px-6">
+        <div className="mx-auto max-w-xl">
+          <div className="mb-8 border-b border-white/10 pb-6">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#FF5A1F]">
+              Ticket Take It · Seller onboarding
+            </p>
+            <h1 className="mt-3 text-3xl font-black">
+              Seller application
+            </h1>
+          </div>
+
+          <Card className="border border-white/10 bg-black p-7">
+            <Clock
+              className="size-10 text-[#FF5A1F]"
+              aria-hidden="true"
+            />
+
+            <h2 className="mt-5 text-2xl font-black text-white">
+              Your application is under review
+            </h2>
+
+            <p className="mt-3 text-sm leading-6 text-white/60">
+              Thank you for applying as{" "}
+              <span className="font-bold text-white">
+                {profile.businessName}
+              </span>
+              . We review seller applications before businesses can
+              publish events. You will receive an email when a decision
+              has been made.
+            </p>
+
+            <Button
+              variant="secondary"
+              className="mt-6"
+              loading={checking}
+              onClick={async () => {
+                setChecking(true);
+
+                try {
+                  await reloadUser();
+                } finally {
+                  setChecking(false);
+                }
+              }}
+            >
+              Check application status
+            </Button>
+
+            <div className="mt-7 border-t border-white/10 pt-6">
+              <ApplicantMessages />
+            </div>
+          </Card>
+        </div>
       </div>
     );
   }
 
-  if (profile.status === "REJECTED" || profile.status === "SUSPENDED") {
+  if (
+    profile.status === "REJECTED" ||
+    profile.status === "SUSPENDED"
+  ) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 sm:px-6">
-        <Card className="flex flex-col items-center p-8 text-center">
-          <Ban className="size-12 text-brand" aria-hidden="true" />
-          <h1 className="mt-5 text-2xl font-extrabold text-fg">
-            {profile.status === "REJECTED" ? "Your application was not approved" : "Your seller account is suspended"}
-          </h1>
-          <p className="mt-3 text-sm text-muted">
-            {profile.status === "REJECTED"
-              ? "We could not approve the seller application for this business at this time."
-              : "You can't create or manage events while the account is suspended."}{" "}
-            Please contact the Ticket Take It team if you think this is a mistake.
-          </p>
-          <Link to="/" className={`${buttonClasses("secondary")} mt-6`}>
-            Back to home
-          </Link>
-        </Card>
+      <div className="min-h-screen bg-black px-4 py-16 text-white sm:px-6">
+        <div className="mx-auto max-w-xl">
+          <Card className="border border-white/10 bg-black p-8">
+            <Ban
+              className="size-10 text-[#FF5A1F]"
+              aria-hidden="true"
+            />
+
+            <h1 className="mt-5 text-2xl font-black text-white">
+              {profile.status === "REJECTED"
+                ? "Application not approved"
+                : "Seller account suspended"}
+            </h1>
+
+            <p className="mt-3 text-sm leading-6 text-white/60">
+              {profile.status === "REJECTED"
+                ? "We could not approve this seller application at this time."
+                : "Event creation and management are unavailable while this seller account is suspended."}{" "}
+              Contact the Ticket Take It team if you believe this
+              decision is incorrect.
+            </p>
+
+            <Link
+              to="/"
+              className={`${buttonClasses("secondary")} mt-6`}
+            >
+              Return to Ticket Take It
+            </Link>
+          </Card>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <header className="mb-8">
-        <p className="text-sm font-semibold tracking-widest text-gold uppercase">Seller area</p>
-        <h1 className="mt-1 text-3xl font-extrabold text-fg">{profile.businessName}</h1>
+    <div className="min-h-screen bg-black text-white">
+      <header className="border-b border-white/10 bg-black">
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-5 sm:px-6 lg:px-8">
+          <Link
+            to="/seller"
+            className="flex min-w-0 items-center gap-3"
+          >
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#FF5A1F] text-black">
+              <Store className="size-5" aria-hidden="true" />
+            </span>
+
+            <span className="min-w-0">
+              <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF5A1F]">
+                Ticket Take It
+              </span>
+              <span className="block truncate text-lg font-black text-white">
+                Organiser workspace
+              </span>
+            </span>
+          </Link>
+
+          <div className="hidden items-center gap-3 sm:flex">
+            <div className="text-right">
+              <p className="text-xs text-white/40">
+                Business account
+              </p>
+              <p className="max-w-56 truncate text-sm font-bold text-white">
+                {profile.businessName}
+              </p>
+            </div>
+
+            <span className="rounded-full border border-[#FF5A1F]/40 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#FF5A1F]">
+              Seller
+            </span>
+          </div>
+
+          <Link
+            to="/"
+            className="text-xs font-semibold text-white/50 transition-colors hover:text-[#FF5A1F]"
+          >
+            View public site
+          </Link>
+        </div>
       </header>
 
-      <nav className="mb-8 flex gap-1 overflow-x-auto pb-2" aria-label="Seller">
-        <NavLink to="/seller" end className={tabClass}>
-          My events
-        </NavLink>
-        <NavLink to="/seller/orders" className={tabClass}>
-          Orders
-        </NavLink>
-        <NavLink to="/seller/earnings" className={tabClass}>
-          Earnings
-        </NavLink>
-        <NavLink to="/seller/tax" className={tabClass}>
-          Tax
-        </NavLink>
-        <NavLink to="/seller/door" className={tabClass}>
-          Door team
-        </NavLink>
-        <NavLink to="/scan" className={tabClass}>
-          <span className="inline-flex items-center gap-1.5">
-            <QrCode className="size-4" aria-hidden="true" />
-            Scan tickets
-          </span>
-        </NavLink>
-      </nav>
+      <div className="mx-auto grid max-w-[1600px] lg:grid-cols-[250px_minmax(0,1fr)]">
+        <aside className="hidden border-r border-white/10 px-5 py-8 lg:block">
+          <div className="mb-8 rounded-xl border border-white/10 bg-white/3 p-4">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/35">
+              Business profile
+            </p>
+            <p className="mt-2 wrap-break-word text-sm font-bold text-white">
+              {profile.businessName}
+            </p>
+            <p className="mt-2 flex items-center gap-2 text-xs text-[#FF5A1F]">
+              <Activity className="size-3.5" aria-hidden="true" />
+              Seller workspace
+            </p>
+          </div>
 
-      <Outlet />
+          <SellerNavigation />
+        </aside>
+
+        <div className="min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-9">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-5">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF5A1F]">
+                Business operations
+              </p>
+              <h1 className="mt-2 text-2xl font-black tracking-tight text-white sm:text-3xl">
+                {profile.businessName}
+              </h1>
+              <p className="mt-1 text-sm text-white/45">
+                Manage your events, sales and attendees.
+              </p>
+            </div>
+
+            <Link
+              to="/seller/events/new"
+              className={buttonClasses("primary")}
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              Create event
+            </Link>
+          </div>
+
+          <div className="mb-7 lg:hidden">
+            <SellerNavigation mobile />
+          </div>
+
+          <div className="min-w-0">
+            <Outlet />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
-// ==========================================
-// END OF FILE: frontend/src/components/layout/SellerLayout.tsx
-// ==========================================
+
+/*
+ * END OF FILE: frontend/src/components/layout/SellerLayout.tsx
+ */
