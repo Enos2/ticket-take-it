@@ -1,41 +1,72 @@
-// ==========================================
-// FILE: frontend/src/components/StarRating.tsx
-// PURPOSE: Stars to show a rating, and stars to pick one.
-// ==========================================
+
+/*
+ * PROJECT: Ticket Take It
+ * PATH: frontend/src/components/StarRating.tsx
+ * STATUS: PURE-CONTRAST REDESIGN
+ * PURPOSE: Displays ratings and allows attendees to select a rating.
+ * DETAILED EXPLANATION:
+ * Keeps the existing rating values, accessibility labels and callbacks.
+ * Replaces the previous gold treatment with the approved electric-orange
+ * accent while retaining clear unselected-star contrast.
+ */
+
 import { Star } from "lucide-react";
 import { cx } from "../lib/cx";
 
-// Shows a rating from 0 to 5. Part of a star is not drawn: the rating is rounded to the nearest star.
 export function Stars({ value, className }: { value: number; className?: string }) {
   const filled = Math.round(value);
+
   return (
-    <span className={cx("inline-flex gap-0.5", className)} role="img" aria-label={`${value} out of 5 stars`}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <Star key={n} className={cx("size-4", n <= filled ? "fill-gold text-gold" : "text-line")} aria-hidden="true" />
+    <span
+      className={cx("inline-flex items-center gap-1", className)}
+      role="img"
+      aria-label={`${value} out of 5 stars`}
+    >
+      {[1, 2, 3, 4, 5].map((number) => (
+        <Star
+          key={number}
+          className={cx(
+            "size-4",
+            number <= filled ? "fill-[#FF5A1F] text-[#FF5A1F]" : "text-white/20"
+          )}
+          aria-hidden="true"
+        />
       ))}
     </span>
   );
 }
 
-// Lets someone pick 1 to 5 stars.
-export function StarInput({ value, onChange, label = "Your rating" }: { value: number; onChange: (value: number) => void; label?: string }) {
+export function StarInput({
+  value,
+  onChange,
+  label = "Your rating",
+}: {
+  value: number;
+  onChange: (value: number) => void;
+  label?: string;
+}) {
   return (
     <div role="group" aria-label={label} className="flex gap-1">
-      {[1, 2, 3, 4, 5].map((n) => (
+      {[1, 2, 3, 4, 5].map((number) => (
         <button
-          key={n}
+          key={number}
           type="button"
-          aria-label={`${n} ${n === 1 ? "star" : "stars"}`}
-          aria-pressed={n === value}
-          onClick={() => onChange(n)}
-          className="rounded-md p-1 transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-gold"
+          aria-label={`${number} ${number === 1 ? "star" : "stars"}`}
+          aria-pressed={number === value}
+          onClick={() => onChange(number)}
+          className="rounded-md p-1 transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5A1F]"
         >
-          <Star className={cx("size-7", n <= value ? "fill-gold text-gold" : "text-line")} aria-hidden="true" />
+          <Star
+            className={cx(
+              "size-7",
+              number <= value ? "fill-[#FF5A1F] text-[#FF5A1F]" : "text-white/25"
+            )}
+            aria-hidden="true"
+          />
         </button>
       ))}
     </div>
   );
 }
-// ==========================================
-// END OF FILE: frontend/src/components/StarRating.tsx
-// ==========================================
+
+/* END OF FILE: frontend/src/components/StarRating.tsx */

@@ -1,10 +1,20 @@
-// ==========================================
-// FILE: frontend/src/components/SeatPicker.tsx
-// PURPOSE: Lets a visitor choose seats on the seat map and start an order for them.
-// ==========================================
+
+/*
+ * PROJECT: Ticket Take It
+ * PATH: frontend/src/components/SeatPicker.tsx
+ * STATUS: PURE-CONTRAST REDESIGN
+ * PURPOSE: Allows visitors to select event seats and create an order.
+ * DETAILED EXPLANATION:
+ * Preserves seat availability checks, selection limits, authentication,
+ * order creation, cache invalidation and checkout navigation.
+ * Updates the presentation to the approved black, white and electric-orange
+ * visual identity without changing the booking API.
+ */
+
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
+import { ArrowRight, Armchair, LockKeyhole, Ticket } from "lucide-react";
 import { api, errorMessage } from "../lib/api";
 import { useAuth } from "../lib/authStore";
 import { isEventOver } from "../lib/events";
@@ -33,15 +43,16 @@ export default function SeatPicker({ event, map }: SeatPickerProps) {
 
   const over = isEventOver(event);
 
-  // Every seat by id, so a chosen seat can be looked up with its section and price.
   const seatById = new Map<string, { seat: MapSeat<PublicSeatState>; section: MapSection<PublicSeatState> }>();
+
   for (const section of map.sections) {
     for (const row of section.rows) {
-      for (const seat of row.seats) seatById.set(seat.id, { seat, section });
+      for (const seat of row.seats) {
+        seatById.set(seat.id, { seat, section });
+      }
     }
   }
 
-  // A seat someone else took while this page was open drops out of the choice by itself.
   const chosen = [...selected]
     .map((id) => seatById.get(id))
     .filter((entry): entry is NonNullable<typeof entry> => entry !== undefined && entry.seat.state === "available");
@@ -61,15 +72,16 @@ export default function SeatPicker({ event, map }: SeatPickerProps) {
     },
     onError: (err) => {
       setError(errorMessage(err));
-      // Somebody may have taken a seat a moment ago. Show the real map.
       void queryClient.invalidateQueries({ queryKey: ["seat-map", event.id] });
     },
   });
 
   function toggle(seat: MapSeat<PublicSeatState>) {
     setError(null);
+
     setSelected((prev) => {
       const next = new Set(prev);
+
       if (next.has(seat.id)) {
         next.delete(seat.id);
       } else if (next.size >= MAX_SEATS_PER_ORDER) {
@@ -78,6 +90,7 @@ export default function SeatPicker({ event, map }: SeatPickerProps) {
       } else {
         next.add(seat.id);
       }
+
       return next;
     });
   }
@@ -97,18 +110,39 @@ export default function SeatPicker({ event, map }: SeatPickerProps) {
     ? "Sign in to continue"
     : totalCents === 0
       ? "Get your free seats"
-      : `Continue to checkout (${formatMoney(totalCents, currency)})`;
+      : "Continue to checkout";
 
   return (
-    <div>
-      <div className="mb-4">
-        <h3 className="text-lg font-bold text-fg">Choose your seats</h3>
-        <p className="text-sm text-muted">Pick up to {MAX_SEATS_PER_ORDER} seats. They are held for you for 15 minutes while you pay.</p>
+    <section aria-label="Choose event seats" className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#FF5A1F]">
+            Your place at the event
+          </p>
+          <h3 className="text-2xl font-black tracking-tight text-white">Choose your seats</h3>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-white/60">
+            Select your preferred seats on the map. Available seats are selectable and your selection is shown below.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-xs text-white/65">
+          <LockKeyhole className="size-3.5 text-[#FF5A1F]" />
+          15-minute payment hold
+        </div>
       </div>
 
-      <Card className="p-5">
+      <Card className="overflow-hidden border-white/10 bg-black p-4 shadow-none sm:p-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div className="flex items-center gap-2 text-sm font-semibold text-white">
+            <Armchair className="size-4 text-[#FF5A1F]" />
+            Seating plan
+          </div>
+          <span className="text-xs text-white/40">Event: {event.title}</span>
+        </div>
+
         <SeatLegend states={["available", "selected", "held", "taken"]} />
-        <div className="mt-5">
+
+        <div className="mt-7">
           <SeatMap
             sections={map.sections}
             selected={selected}
@@ -119,42 +153,63 @@ export default function SeatPicker({ event, map }: SeatPickerProps) {
       </Card>
 
       {over ? (
-        <div className="mt-6">
-          <Alert variant="info">This event has ended, so seats are no longer on sale.</Alert>
-        </div>
+        <Alert variant="info">This event has ended, so seats are no longer on sale.</Alert>
       ) : !anyFree ? (
-        <div className="mt-6">
-          <Alert variant="info">
-            <p className="font-semibold">Every seat is taken right now.</p>
-            <p className="mt-1">If someone does not complete their payment, their seats are released, so check back later.</p>
-          </Alert>
-        </div>
+        <Alert variant="info">
+          <p className="font-semibold">Every seat is taken right now.</p>
+          <p className="mt-1">Unpaid seats may be released. Check back later for availability.</p>
+        </Alert>
       ) : (
-        <Card className="mt-6 p-5">
+        <Card className="border-white/10 bg-[#0A0A0A] p-5 shadow-none sm:p-6">
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#FF5A1F]">Your selection</p>
+              <h4 className="mt-1 text-lg font-bold text-white">
+                {chosen.length === 0 ? "No seats selected" : `${chosen.length} ${chosen.length === 1 ? "seat" : "seats"} selected`}
+              </h4>
+            </div>
+            <div className="flex size-10 items-center justify-center rounded-xl border border-white/10 bg-white/5">
+              <Ticket className="size-5 text-[#FF5A1F]" />
+            </div>
+          </div>
+
           {chosen.length > 0 ? (
-            <ul className="mb-4 space-y-2 border-b border-line pb-4 text-sm" aria-live="polite">
+            <ul className="mb-5 divide-y divide-white/10 border-y border-white/10" aria-live="polite">
               {chosen.map(({ seat, section }) => {
                 const row = section.rows.find((r) => r.seats.some((s) => s.id === seat.id));
+
                 return (
-                  <li key={seat.id} className="flex items-center justify-between gap-4">
-                    <span className="text-fg">
-                      {section.name} · Row {row?.row} · Seat {seat.number}
+                  <li key={seat.id} className="flex items-center justify-between gap-4 py-3 text-sm">
+                    <span className="min-w-0 text-white">
+                      <span className="block font-semibold">{section.name}</span>
+                      <span className="mt-0.5 block text-xs text-white/45">
+                        Row {row?.row} · Seat {seat.number}
+                      </span>
                     </span>
-                    <span className="shrink-0 text-muted">{formatMoney(section.ticketType.priceCents, section.ticketType.currency)}</span>
+                    <span className="shrink-0 font-semibold text-white/80">
+                      {formatMoney(section.ticketType.priceCents, section.ticketType.currency)}
+                    </span>
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <p className="mb-4 text-sm text-muted">Select the seats you would like on the map above.</p>
+            <p className="mb-5 rounded-xl border border-dashed border-white/15 px-4 py-5 text-center text-sm text-white/45">
+              Choose seats from the map above to see your order summary.
+            </p>
           )}
 
           {chosen.length > 0 ? (
-            <div className="mb-4 flex items-baseline justify-between gap-4">
-              <span className="text-sm text-muted">
-                {chosen.length} {chosen.length === 1 ? "seat" : "seats"}
+            <div className="mb-5 flex items-end justify-between gap-4">
+              <div>
+                <p className="text-xs text-white/45">Total for selected seats</p>
+                <p className="mt-1 text-2xl font-black tracking-tight text-white">
+                  {formatMoney(totalCents, currency)}
+                </p>
+              </div>
+              <span className="rounded-full bg-[#FF5A1F]/10 px-3 py-1.5 text-xs font-bold text-[#FF5A1F]">
+                {chosen.length} selected
               </span>
-              <span className="text-xl font-extrabold text-fg">{formatMoney(totalCents, currency)}</span>
             </div>
           ) : null}
 
@@ -164,14 +219,24 @@ export default function SeatPicker({ event, map }: SeatPickerProps) {
             </div>
           ) : null}
 
-          <Button size="lg" className="w-full" loading={createOrder.isPending} disabled={chosen.length === 0} onClick={submit}>
+          <Button
+            size="lg"
+            className="w-full"
+            loading={createOrder.isPending}
+            disabled={chosen.length === 0}
+            onClick={submit}
+          >
             {buttonLabel}
+            <ArrowRight className="ml-2 size-4" />
           </Button>
+
+          <p className="mt-3 text-center text-xs text-white/35">
+            Your seats are held for 15 minutes while you complete payment.
+          </p>
         </Card>
       )}
-    </div>
+    </section>
   );
 }
-// ==========================================
-// END OF FILE: frontend/src/components/SeatPicker.tsx
-// ==========================================
+
+/* END OF FILE: frontend/src/components/SeatPicker.tsx */

@@ -1,15 +1,14 @@
-
 /*
  * PROJECT: Ticket Take It
  * PATH: frontend/src/pages/public/EventDetail.tsx
- * STATUS: CINEMATIC REDESIGN
- * PURPOSE: Present event information, organiser details and ticket options in the Cinematic Experience visual identity.
+ * STATUS: PURE CONTRAST EVENT DETAIL REDESIGN
+ * PURPOSE: Deliver an image-led event page with clear event information and a prominent ticket-purchasing experience.
  * DETAILED EXPLANATION:
- * - Preserves the existing event, similar-events and seat-map API requests.
- * - Preserves ticket availability, admin purchase restrictions and ticket selection.
- * - Preserves organiser follow, event saving, sharing, resale listings and reviews.
+ * - Preserves event, similar-event and seat-map API requests.
+ * - Preserves ticket availability and admin purchase restrictions.
+ * - Preserves organiser follow, event saving, sharing, resale and reviews.
  * - Preserves event schema, recently viewed tracking and Nairobi time formatting.
- * - Introduces an image-led event banner, clearer information hierarchy and responsive layouts.
+ * - Uses pure black, white and electric orange without gradients or glow effects.
  */
 
 import { useEffect } from "react";
@@ -65,12 +64,12 @@ function DetailItem({
 }) {
   return (
     <div className="flex gap-4">
-      <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/4 text-brand">
+      <div className="flex size-11 shrink-0 items-center justify-center border border-white/15 bg-black text-brand">
         {icon}
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="mb-1 text-xs font-semibold tracking-[0.14em] text-muted uppercase">
+        <p className="mb-1 text-[11px] font-bold tracking-[0.16em] text-muted uppercase">
           {label}
         </p>
         {children}
@@ -89,11 +88,11 @@ function SectionHeading({
   description?: string;
 }) {
   return (
-    <div className="mb-5">
-      <p className="mb-2 text-xs font-bold tracking-[0.2em] text-brand uppercase">
+    <div className="mb-6">
+      <p className="mb-2 text-[11px] font-extrabold tracking-[0.2em] text-brand uppercase">
         {eyebrow}
       </p>
-      <h2 className="text-2xl font-extrabold tracking-tight text-fg sm:text-3xl">
+      <h2 className="text-2xl font-black tracking-tight text-fg sm:text-3xl">
         {title}
       </h2>
       {description ? (
@@ -124,7 +123,6 @@ export default function EventDetail() {
   const event = query.data;
   useTitle(event?.title);
 
-  // The seat map refreshes periodically so buyers see current seat availability.
   const eventId = event?.id;
 
   const seatMap = useQuery({
@@ -134,7 +132,6 @@ export default function EventDetail() {
     refetchInterval: 30_000,
   });
 
-  // Keep the recently viewed event history working.
   const viewed = event?.slug;
 
   useEffect(() => {
@@ -177,7 +174,6 @@ export default function EventDetail() {
     `${event.venue}, ${event.city}, ${event.country}`,
   )}`;
 
-  // Seated ticket types are handled by SeatPicker, not TicketPicker.
   const sections = seatMap.data?.sections ?? [];
   const seatedTypeIds = new Set(sections.map((section) => section.ticketType.id));
   const plainTickets = tickets.filter(
@@ -185,86 +181,87 @@ export default function EventDetail() {
   );
 
   return (
-    <main className="min-h-screen pb-16">
+    <main className="min-h-screen bg-black pb-20">
       <EventSchema event={event} />
 
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
-        {/* Navigation */}
         <Link
           to="/events"
-          className="group mb-6 inline-flex items-center gap-2 text-sm font-semibold text-muted transition-colors hover:text-fg"
+          className="group mb-6 inline-flex items-center gap-2 text-sm font-semibold text-muted transition-colors hover:text-white"
         >
-          <span className="flex size-8 items-center justify-center rounded-full border border-line bg-panel transition-colors group-hover:border-brand/50 group-hover:text-brand">
+          <span className="flex size-9 items-center justify-center border border-white/15 bg-black transition-colors group-hover:border-brand group-hover:text-brand">
             <ArrowLeft className="size-4" aria-hidden="true" />
           </span>
           Explore events
         </Link>
 
-        {/* Cinematic event artwork */}
+        {/* Event artwork */}
         <section
           aria-label="Event artwork"
-          className="relative isolate mb-8 aspect-21/9 min-h-56 overflow-hidden rounded-2xl border border-white/10 bg-panel-2 sm:min-h-80 lg:rounded-3xl"
+          className="relative mb-8 flex min-h-65 items-end overflow-hidden border border-white/15 bg-black sm:min-h-95 lg:min-h-115"
         >
           {event.bannerUrl ? (
             <img
               src={event.bannerUrl}
               alt=""
-              className="absolute inset-0 w-full object-cover"
-              style={{ height: "100%" }}
+              className="absolute inset-0 size-full object-cover"
             />
           ) : (
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_20%,rgba(255,96,61,0.28),transparent_48%),radial-gradient(ellipse_at_80%_80%,rgba(133,139,152,0.16),transparent_48%),linear-gradient(135deg,#171B24,#0B0D12)]" />
+            <div className="absolute inset-0 flex items-center justify-center bg-black">
+              <Ticket
+                className="size-24 text-white/10 sm:size-32"
+                aria-hidden="true"
+              />
+            </div>
           )}
 
-          <div className="absolute inset-0 bg-linear-to-t from-ink via-ink/20 to-black/10" />
+          <div className="absolute inset-0 bg-black/55" />
 
-          <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 p-5 sm:p-8 lg:p-10">
+          <div className="relative z-10 flex w-full flex-wrap items-end justify-between gap-5 p-5 sm:p-8 lg:p-10">
             <div>
-              <p className="mb-2 text-xs font-bold tracking-[0.22em] text-brand uppercase">
+              <p className="mb-3 text-[11px] font-extrabold tracking-[0.22em] text-brand uppercase">
                 Ticket Take It presents
               </p>
-              <p className="max-w-2xl text-sm font-medium text-white/80 sm:text-base">
-                Your next experience starts here.
+              <p className="max-w-2xl text-xl font-black tracking-tight text-white sm:text-3xl">
+                Make this one a memory.
               </p>
             </div>
 
             {timing ? (
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/40 px-4 py-2 text-xs font-bold text-white backdrop-blur-md sm:text-sm">
-                <span className="size-2 rounded-full bg-brand" />
+              <span className="inline-flex items-center gap-2 border border-white/30 bg-black px-4 py-2 text-xs font-bold text-white sm:text-sm">
+                <span className="size-2 bg-brand" />
                 {timing}
               </span>
             ) : null}
           </div>
         </section>
 
-        {/* Main event layout */}
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px] xl:gap-12">
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_360px] xl:gap-14">
           <div className="min-w-0">
-            {/* Event identity */}
+            {/* Event title and actions */}
             <section>
               {timing ? (
-                <p className="mb-3 text-xs font-bold tracking-[0.2em] text-brand uppercase">
+                <p className="mb-3 text-[11px] font-extrabold tracking-[0.2em] text-brand uppercase">
                   {timing}
                 </p>
               ) : null}
 
-              <h1 className="max-w-4xl text-3xl leading-[1.08] font-black tracking-tight text-fg sm:text-4xl lg:text-5xl xl:text-6xl">
+              <h1 className="max-w-4xl text-3xl leading-[1.06] font-black tracking-tight text-white sm:text-4xl lg:text-5xl xl:text-6xl">
                 {event.title}
               </h1>
 
               {event.seller ? (
                 <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
                   <span className="text-muted">Organised by</span>
-
                   <Link
                     to={`/organizers/${event.seller.id}`}
-                    className="font-bold text-fg underline decoration-brand/60 underline-offset-4 transition-colors hover:text-brand"
+                    className="font-bold text-white underline decoration-brand underline-offset-4 transition-colors hover:text-brand"
                   >
                     {event.seller.businessName}
                   </Link>
 
                   {event.sellerRating ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-semibold text-fg">
+                    <span className="inline-flex items-center gap-1.5 border border-white/15 px-3 py-1.5 text-xs font-semibold text-white">
                       <Star
                         className="size-3.5 fill-brand text-brand"
                         aria-hidden="true"
@@ -279,8 +276,7 @@ export default function EventDetail() {
                 </div>
               ) : null}
 
-              {/* Event actions */}
-              <div className="mt-6 flex flex-wrap items-center gap-2.5 border-b border-line pb-7">
+              <div className="mt-6 flex flex-wrap items-center gap-2.5 border-b border-white/15 pb-7">
                 {tickets.length > 0 && !isAdmin ? (
                   <a
                     href="#tickets"
@@ -311,34 +307,33 @@ export default function EventDetail() {
               </div>
             </section>
 
-            {/* Event description */}
-            <section className="py-8">
+            {/* Description */}
+            <section className="py-9">
               <SectionHeading
                 eyebrow="The experience"
                 title="About this event"
               />
-
               <div className="max-w-3xl">
-                <p className="text-base leading-8 whitespace-pre-line text-muted sm:text-lg sm:leading-9">
+                <p className="text-base leading-8 whitespace-pre-line text-white/75 sm:text-lg sm:leading-9">
                   {event.description}
                 </p>
               </div>
             </section>
 
-            {/* Event gallery */}
-            <section className="border-t border-line py-8">
+            {/* Gallery */}
+            <section className="border-t border-white/15 py-9">
               <EventGallery eventId={event.id} />
             </section>
 
             {/* Ticket selection */}
             <section
               id="tickets"
-              className="scroll-mt-24 border-t border-line py-8"
+              className="scroll-mt-24 border-t border-white/15 py-9"
             >
               <SectionHeading
                 eyebrow="Secure your place"
                 title="Choose your tickets"
-                description="Select the ticket option that suits your experience."
+                description="Compare ticket options and select the experience that works for you."
               />
 
               {isAdmin ? (
@@ -347,13 +342,13 @@ export default function EventDetail() {
                   organisers and buyers from insider interference.
                 </Alert>
               ) : tickets.length === 0 ? (
-                <Card className="border border-line bg-panel p-6">
+                <Card className="border border-white/15 bg-black p-6">
                   <div className="flex items-start gap-4">
-                    <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/5 text-muted">
+                    <div className="flex size-11 shrink-0 items-center justify-center border border-white/15 bg-black text-brand">
                       <Ticket className="size-5" aria-hidden="true" />
                     </div>
                     <div>
-                      <h3 className="font-bold text-fg">
+                      <h3 className="font-bold text-white">
                         Tickets are not available yet
                       </h3>
                       <p className="mt-1 text-sm leading-relaxed text-muted">
@@ -363,7 +358,7 @@ export default function EventDetail() {
                   </div>
                 </Card>
               ) : seatMap.isPending ? (
-                <Card className="border border-line bg-panel p-6">
+                <Card className="border border-white/15 bg-black p-6">
                   <p className="text-sm text-muted">
                     Loading ticket availability...
                   </p>
@@ -373,7 +368,7 @@ export default function EventDetail() {
                   {seatMap.data && sections.length > 0 ? (
                     <div>
                       <div className="mb-4">
-                        <h3 className="text-lg font-bold text-fg">
+                        <h3 className="text-lg font-bold text-white">
                           Select your seats
                         </h3>
                         <p className="mt-1 text-sm text-muted">
@@ -388,7 +383,7 @@ export default function EventDetail() {
                     <div>
                       {sections.length > 0 ? (
                         <div className="mb-4">
-                          <h3 className="text-lg font-bold text-fg">
+                          <h3 className="text-lg font-bold text-white">
                             General admission
                           </h3>
                           <p className="mt-1 text-sm text-muted">
@@ -397,10 +392,7 @@ export default function EventDetail() {
                         </div>
                       ) : null}
 
-                      <TicketPicker
-                        event={event}
-                        tickets={plainTickets}
-                      />
+                      <TicketPicker event={event} tickets={plainTickets} />
                     </div>
                   ) : null}
                 </div>
@@ -409,13 +401,13 @@ export default function EventDetail() {
 
             {/* Resale marketplace */}
             {isAdmin ? null : (
-              <section className="border-t border-line py-8">
+              <section className="border-t border-white/15 py-9">
                 <ResaleListings event={event} />
               </section>
             )}
 
             {/* Reviews */}
-            <section className="border-t border-line py-8">
+            <section className="border-t border-white/15 py-9">
               <EventReviews eventId={event.id} />
             </section>
           </div>
@@ -423,12 +415,12 @@ export default function EventDetail() {
           {/* Event information sidebar */}
           <aside className="min-w-0">
             <div className="space-y-4 lg:sticky lg:top-24">
-              <Card className="overflow-hidden border border-line bg-panel p-0">
-                <div className="border-b border-line bg-white/2.5 px-6 py-5">
-                  <p className="text-xs font-bold tracking-[0.18em] text-brand uppercase">
+              <Card className="overflow-hidden border border-white/15 bg-black p-0">
+                <div className="border-b border-white/15 px-6 py-5">
+                  <p className="text-[11px] font-extrabold tracking-[0.18em] text-brand uppercase">
                     Event information
                   </p>
-                  <h2 className="mt-1 text-xl font-extrabold text-fg">
+                  <h2 className="mt-1 text-xl font-black text-white">
                     Plan your visit
                   </h2>
                 </div>
@@ -438,7 +430,7 @@ export default function EventDetail() {
                     icon={<CalendarDays className="size-5" aria-hidden="true" />}
                     label="Date"
                   >
-                    <p className="font-bold text-fg">
+                    <p className="font-bold text-white">
                       {formatDate(event.startsAt)}
                     </p>
                     <p className="mt-1 text-sm text-muted">
@@ -450,13 +442,13 @@ export default function EventDetail() {
                     </p>
                   </DetailItem>
 
-                  <div className="h-px bg-line" />
+                  <div className="h-px bg-white/15" />
 
                   <DetailItem
                     icon={<Clock3 className="size-5" aria-hidden="true" />}
                     label="Event hours"
                   >
-                    <p className="font-bold text-fg">
+                    <p className="font-bold text-white">
                       {formatTime(event.startsAt)} – {formatTime(event.endsAt)}
                     </p>
                     <p className="mt-1 text-sm text-muted">
@@ -464,17 +456,16 @@ export default function EventDetail() {
                     </p>
                   </DetailItem>
 
-                  <div className="h-px bg-line" />
+                  <div className="h-px bg-white/15" />
 
                   <DetailItem
                     icon={<MapPin className="size-5" aria-hidden="true" />}
                     label="Location"
                   >
-                    <p className="font-bold text-fg">{event.venue}</p>
+                    <p className="font-bold text-white">{event.venue}</p>
                     <p className="mt-1 text-sm text-muted">
                       {event.city}, {event.country}
                     </p>
-
                     <a
                       href={mapsUrl}
                       target="_blank"
@@ -488,16 +479,13 @@ export default function EventDetail() {
                 </div>
               </Card>
 
-              <Card className="border border-line bg-panel p-5">
+              <Card className="border border-white/15 bg-black p-5">
                 <div className="flex items-start gap-3">
-                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                  <div className="flex size-10 shrink-0 items-center justify-center border border-brand/50 bg-black text-brand">
                     <ShieldCheck className="size-5" aria-hidden="true" />
                   </div>
-
                   <div>
-                    <h3 className="font-bold text-fg">
-                      Ticket Take It
-                    </h3>
+                    <h3 className="font-bold text-white">Ticket Take It</h3>
                     <p className="mt-1 text-sm leading-relaxed text-muted">
                       Keep your event tickets and booking details accessible
                       through your account.
@@ -522,15 +510,15 @@ export default function EventDetail() {
         {/* Similar events */}
         {related.length > 0 ? (
           <section
-            className="mt-14 border-t border-line pt-10 sm:mt-20"
+            className="mt-14 border-t border-white/15 pt-10 sm:mt-20"
             aria-label="Similar events"
           >
             <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="mb-2 text-xs font-bold tracking-[0.2em] text-brand uppercase">
+                <p className="mb-2 text-[11px] font-extrabold tracking-[0.2em] text-brand uppercase">
                   Keep exploring
                 </p>
-                <h2 className="text-2xl font-extrabold tracking-tight text-fg sm:text-3xl">
+                <h2 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
                   More experiences
                 </h2>
                 <p className="mt-2 text-sm text-muted">
@@ -559,4 +547,6 @@ export default function EventDetail() {
   );
 }
 
-/* End of file */
+/*
+ * END OF FILE: frontend/src/pages/public/EventDetail.tsx
+ */

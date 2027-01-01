@@ -1,10 +1,19 @@
-// ==========================================
-// FILE: frontend/src/components/ResaleListings.tsx
-// PURPOSE: Tickets other fans are reselling for an event, on the event page. Buying goes through the normal checkout.
-// ==========================================
+
+/*
+ * PROJECT: Ticket Take It
+ * PATH: frontend/src/components/ResaleListings.tsx
+ * STATUS: PURE-CONTRAST REDESIGN
+ * PURPOSE: Displays resale tickets available for an event.
+ * DETAILED EXPLANATION:
+ * Preserves resale listing retrieval, periodic refresh, authentication,
+ * purchase mutation, error handling, cache invalidation and checkout routing.
+ * Applies the approved black, white and electric-orange design.
+ */
+
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
+import { ArrowRight, Repeat2, Ticket } from "lucide-react";
 import { api, errorMessage } from "../lib/api";
 import { useAuth } from "../lib/authStore";
 import { TIER_LABEL } from "../lib/events";
@@ -28,7 +37,7 @@ export default function ResaleListings({ event }: { event: EventSummary }) {
   const query = useQuery({
     queryKey: ["resale", event.id],
     queryFn: () => api.get<EventResale>(`/resale/events/${event.id}`),
-    refetchInterval: 60_000, // pauses while the tab is in the background
+    refetchInterval: 60_000,
   });
 
   const buy = useMutation({
@@ -40,31 +49,47 @@ export default function ResaleListings({ event }: { event: EventSummary }) {
     },
     onError: (err) => {
       setError(errorMessage(err));
-      // Someone else may have just taken it. Show what is really left.
       void queryClient.invalidateQueries({ queryKey: ["resale", event.id] });
     },
   });
 
   function handleBuy(listingId: string) {
     setError(null);
+
     if (!user) {
       navigate("/login", { state: { from: location.pathname } });
       return;
     }
+
     buy.mutate(listingId);
   }
 
-  // Nothing to show: resale is off, or nobody is selling.
   if (!query.data || !query.data.enabled || query.data.listings.length === 0) return null;
 
   const { listings } = query.data;
 
   return (
-    <section className="mt-10" aria-label="Resale tickets">
-      <h2 className="mb-1 text-sm font-semibold tracking-widest text-gold uppercase">Resale tickets</h2>
-      <p className="mb-4 text-sm text-muted">
-        Tickets from other fans who can't make it. The organiser caps the price, and your ticket gets a new QR code the moment you pay.
-      </p>
+    <section className="mt-12 border-t border-white/10 pt-9" aria-label="Resale tickets">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-[#FF5A1F]">
+            <Repeat2 className="size-4" />
+            <p className="text-xs font-bold uppercase tracking-[0.2em]">Fan-to-fan resale</p>
+          </div>
+
+          <h2 className="mt-2 text-2xl font-black tracking-tight text-white">
+            Resale tickets
+          </h2>
+
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-white/55">
+            Tickets from fans who can no longer attend. Organiser price limits apply, and a new QR code is issued when your purchase is complete.
+          </p>
+        </div>
+
+        <span className="rounded-full border border-white/10 px-3 py-1.5 text-xs text-white/55">
+          {listings.length} {listings.length === 1 ? "listing" : "listings"}
+        </span>
+      </div>
 
       {error ? (
         <div className="mb-4">
@@ -72,24 +97,51 @@ export default function ResaleListings({ event }: { event: EventSummary }) {
         </div>
       ) : null}
 
-      <ul className="space-y-3">
+      <ul className="grid gap-3">
         {listings.map((listing) => (
           <li key={listing.id}>
-            <Card className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-semibold text-fg">{listing.ticketType.name}</h3>
-                  <Badge tone={listing.ticketType.tier === "VIP" ? "gold" : "neutral"}>{TIER_LABEL[listing.ticketType.tier]}</Badge>
-                </div>
-                {listing.seat ? <p className="mt-1 text-sm text-fg">{seatLabel(listing.seat)}</p> : null}
-                <p className="mt-1 text-xs text-muted">Original price {formatMoney(listing.faceValueCents, listing.currency)}</p>
-              </div>
+            <Card className="border-white/10 bg-[#0A0A0A] p-4 shadow-none transition-colors hover:border-white/25 sm:p-5">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-start gap-3">
+                  <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[#FF5A1F]/25 bg-[#FF5A1F]/10">
+                    <Ticket className="size-5 text-[#FF5A1F]" />
+                  </div>
 
-              <div className="flex shrink-0 items-center justify-between gap-5 sm:flex-col sm:items-end sm:gap-2">
-                <span className="text-lg font-bold text-fg">{formatMoney(listing.priceCents, listing.currency)}</span>
-                <Button size="sm" loading={buy.isPending && buy.variables === listing.id} onClick={() => handleBuy(listing.id)}>
-                  {user ? "Buy this ticket" : "Sign in to buy"}
-                </Button>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-bold text-white">{listing.ticketType.name}</h3>
+                      <Badge tone={listing.ticketType.tier === "VIP" ? "brand" : "neutral"}>
+                        {TIER_LABEL[listing.ticketType.tier]}
+                      </Badge>
+                    </div>
+
+                    {listing.seat ? (
+                      <p className="mt-1 text-sm text-white/65">{seatLabel(listing.seat)}</p>
+                    ) : null}
+
+                    <p className="mt-2 text-xs text-white/40">
+                      Original price: {formatMoney(listing.faceValueCents, listing.currency)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center justify-between gap-4 border-t border-white/10 pt-3 sm:flex-col sm:items-end sm:border-0 sm:pt-0">
+                  <div className="sm:text-right">
+                    <p className="text-xs text-white/40">Resale price</p>
+                    <p className="mt-1 text-xl font-black tracking-tight text-white">
+                      {formatMoney(listing.priceCents, listing.currency)}
+                    </p>
+                  </div>
+
+                  <Button
+                    size="sm"
+                    loading={buy.isPending && buy.variables === listing.id}
+                    onClick={() => handleBuy(listing.id)}
+                  >
+                    {user ? "Buy ticket" : "Sign in to buy"}
+                    <ArrowRight className="ml-2 size-4" />
+                  </Button>
+                </div>
               </div>
             </Card>
           </li>
@@ -98,6 +150,5 @@ export default function ResaleListings({ event }: { event: EventSummary }) {
     </section>
   );
 }
-// ==========================================
-// END OF FILE: frontend/src/components/ResaleListings.tsx
-// ==========================================
+
+/* END OF FILE: frontend/src/components/ResaleListings.tsx */
