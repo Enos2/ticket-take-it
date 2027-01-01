@@ -1,7 +1,18 @@
-// ==========================================
-// FILE: frontend/src/components/TicketCard.tsx
-// PURPOSE: One ticket, styled like a ticket stub with the event picture: QR code, seat, directions, PDF download and Add to calendar.
-// ==========================================
+
+/*
+ * PROJECT: Ticket Take It
+ * PATH: frontend/src/components/TicketCard.tsx
+ * STATUS: PURE CONTRAST TICKET DESIGN
+ * PURPOSE: Display an individual event ticket and its entrance QR code.
+ * DETAILED EXPLANATION:
+ * - Uses solid black, white and electric orange styling.
+ * - Keeps the ticket information and perforated ticket-stub layout.
+ * - Preserves QR code generation and fullscreen enlargement.
+ * - Preserves ticket status, seat, event date, directions and calendar actions.
+ * - Preserves PDF download and optional transfer/resale footer controls.
+ * - Keeps a white QR background for reliable scanning.
+ */
+
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { QRCodeSVG } from "qrcode.react";
@@ -19,17 +30,17 @@ import Card from "./ui/Card";
 
 interface TicketCardProps {
   ticketId: string;
-  code: string; // the secret that goes in the QR code
+  code: string;
   status: TicketStatus;
   ticketName: string;
   eventTitle: string;
   startsAt?: string;
-  endsAt?: string; // when missing, the calendar entry lasts three hours
+  endsAt?: string;
   venue?: string;
-  seat?: string; // for example "Floor · Row A · Seat 3"
+  seat?: string;
   orderReference?: string;
   usedAt?: string | null;
-  footer?: ReactNode; // actions under the ticket, such as Transfer
+  footer?: ReactNode;
 }
 
 export default function TicketCard({
@@ -48,55 +59,95 @@ export default function TicketCard({
 }: TicketCardProps) {
   const [enlarged, setEnlarged] = useState(false);
 
+  const isValid = status === "VALID";
+  const isUsed = status === "USED";
+  const isVoid = status === "VOID";
+
   return (
-    <Card className="overflow-hidden">
-      <div className={cx("h-1.5", status === "VALID" ? "bg-linear-to-r from-brand via-gold to-brand" : "bg-line")} aria-hidden="true" />
+    <Card className="overflow-hidden rounded-none border-line bg-black shadow-none">
+      <div
+        className={cx(
+          "h-1.5 w-full",
+          isValid ? "bg-brand" : "bg-line",
+        )}
+        aria-hidden="true"
+      />
+
       <TicketBanner ticketId={ticketId} />
+
       <div className="flex flex-col sm:flex-row">
-        <div className="flex-1 p-5">
+        <div className="min-w-0 flex-1 p-5 sm:p-7">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={status === "VALID" ? "ok" : "neutral"}>{TICKET_STATUS_LABEL[status]}</Badge>
-            <span className="text-xs text-muted">Ticket {ticketId.slice(-6).toUpperCase()}</span>
+            <Badge tone={isValid ? "brand" : "neutral"}>
+              {TICKET_STATUS_LABEL[status]}
+            </Badge>
+
+            <span className="text-xs font-medium tracking-wider text-muted">
+              TICKET {ticketId.slice(-6).toUpperCase()}
+            </span>
           </div>
 
-          <h3 className="mt-3 text-2xl leading-tight font-extrabold text-fg">{eventTitle}</h3>
-          <p className="mt-1 text-sm font-bold tracking-widest text-gold uppercase">{ticketName}</p>
+          <h3 className="mt-4 text-2xl font-black leading-tight tracking-tight text-fg sm:text-3xl">
+            {eventTitle}
+          </h3>
 
-          <ul className="mt-3 space-y-1.5 text-sm text-muted">
+          <p className="mt-2 text-sm font-extrabold tracking-[0.16em] text-brand uppercase">
+            {ticketName}
+          </p>
+
+          <ul className="mt-6 space-y-3 text-sm text-muted">
             {startsAt ? (
-              <li className="flex items-start gap-2">
-                <CalendarDays className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" />
+              <li className="flex items-start gap-3">
+                <CalendarDays
+                  className="mt-0.5 size-4 shrink-0 text-brand"
+                  aria-hidden="true"
+                />
+
                 <span>{formatDateTime(startsAt)}</span>
               </li>
             ) : null}
+
             {venue ? (
-              <li className="flex items-start gap-2">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" />
-                <span>
-                  {venue}{" "}
-                  {status === "VALID" ? (
-                    <a
-                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-medium text-gold underline"
-                    >
-                      Get directions
-                    </a>
+              <li className="flex items-start gap-3">
+                <MapPin
+                  className="mt-0.5 size-4 shrink-0 text-brand"
+                  aria-hidden="true"
+                />
+
+                <span className="min-w-0">
+                  <span>{venue}</span>
+
+                  {isValid ? (
+                    <>
+                      {" "}
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="ml-1 inline-flex font-bold text-brand underline underline-offset-4"
+                      >
+                        Get directions
+                      </a>
+                    </>
                   ) : null}
                 </span>
               </li>
             ) : null}
+
             {seat ? (
-              <li className="flex items-start gap-2">
-                <Ticket className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" />
+              <li className="flex items-start gap-3">
+                <Ticket
+                  className="mt-0.5 size-4 shrink-0 text-brand"
+                  aria-hidden="true"
+                />
+
                 <span className="font-semibold text-fg">{seat}</span>
               </li>
             ) : null}
           </ul>
 
-          {startsAt && status === "VALID" ? (
-            <div className="mt-4">
+          {startsAt && isValid ? (
+            <div className="mt-6 border-t border-line pt-4">
               <AddToCalendar
                 event={{
                   id: ticketId,
@@ -110,49 +161,99 @@ export default function TicketCard({
             </div>
           ) : null}
 
-          {orderReference ? <p className="mt-3 text-xs text-muted">Order {orderReference}</p> : null}
+          {orderReference ? (
+            <p className="mt-5 border-t border-line pt-4 text-xs font-medium tracking-wide text-muted">
+              ORDER REFERENCE{" "}
+              <span className="font-bold text-fg">{orderReference}</span>
+            </p>
+          ) : null}
         </div>
 
-        <div className="relative flex flex-col items-center justify-center gap-2 border-t-2 border-dashed border-line bg-ink p-5 sm:w-60 sm:border-t-0 sm:border-l-2">
-          {/* the two notches where a paper ticket would tear */}
-          <span className="absolute -top-3 -left-3 size-6 rounded-full bg-ink" aria-hidden="true" />
-          <span className="absolute -top-3 -right-3 size-6 rounded-full bg-ink sm:top-auto sm:right-auto sm:-bottom-3 sm:-left-3" aria-hidden="true" />
+        <div className="relative flex flex-col items-center justify-center gap-3 border-t border-dashed border-line bg-black p-6 sm:w-64 sm:border-t-0 sm:border-l">
+          <span
+            className="absolute -top-3 left-1/2 size-6 -translate-x-1/2 rounded-full border border-line bg-black sm:top-1/2 sm:-left-3 sm:translate-x-0 sm:-translate-y-1/2"
+            aria-hidden="true"
+          />
 
-          {status === "VOID" ? (
-            <p className="max-w-40 text-center text-sm text-muted">This ticket is no longer valid.</p>
+          {isVoid ? (
+            <div className="flex min-h-48 flex-col items-center justify-center text-center">
+              <Ticket
+                className="size-9 text-muted"
+                aria-hidden="true"
+              />
+
+              <p className="mt-4 max-w-40 text-sm font-semibold text-muted">
+                This ticket is no longer valid.
+              </p>
+            </div>
           ) : (
             <>
-              {/* QR codes need a light background to scan reliably */}
-              <button
-                type="button"
-                disabled={status !== "VALID"}
-                onClick={() => setEnlarged(true)}
-                aria-label="Show QR code full screen"
-                className={cx("rounded-lg bg-white p-3", status === "USED" && "opacity-30")}
-              >
-                <QRCodeSVG value={code} size={148} level="M" bgColor="#ffffff" fgColor="#0b0b0d" />
-              </button>
-              <p className="text-center text-xs text-muted">
-                {status === "USED"
-                  ? `Used${usedAt ? ` on ${formatDateTime(usedAt)}` : ""}`
-                  : "Tap the code to enlarge it. It works once."}
+              <div className="rounded-sm bg-white p-3">
+                <button
+                  type="button"
+                  disabled={!isValid}
+                  onClick={() => setEnlarged(true)}
+                  aria-label="Show QR code full screen"
+                  className={cx(
+                    "block rounded-sm bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand",
+                    !isValid && "cursor-default",
+                  )}
+                >
+                  <QRCodeSVG
+                    value={code}
+                    size={156}
+                    level="M"
+                    bgColor="#FFFFFF"
+                    fgColor="#000000"
+                  />
+                </button>
+              </div>
+
+              <p className="text-center text-xs font-semibold uppercase tracking-wider text-muted">
+                {isUsed
+                  ? `Ticket used${usedAt ? ` · ${formatDateTime(usedAt)}` : ""}`
+                  : "Scan this code at the entrance"}
               </p>
-              {status === "VALID" ? (
-                <DownloadTicketButton path={`/tickets/${ticketId}/pdf`} fileName={`ticket-${ticketId.slice(-6).toUpperCase()}.pdf`} label="Download PDF" />
+
+              {isValid ? (
+                <>
+                  <p className="text-center text-xs text-muted">
+                    Select the QR code to enlarge it.
+                  </p>
+
+                  <div className="mt-2">
+                    <DownloadTicketButton
+                      path={`/tickets/${ticketId}/pdf`}
+                      fileName={`ticket-${ticketId.slice(-6).toUpperCase()}.pdf`}
+                      label="Download ticket PDF"
+                      variant="secondary"
+                    />
+                  </div>
+                </>
               ) : null}
             </>
           )}
         </div>
       </div>
 
-      {footer ? <div className="border-t border-line px-5 py-4">{footer}</div> : null}
+      {footer ? (
+        <div className="border-t border-line bg-black px-5 py-5 sm:px-7">
+          {footer}
+        </div>
+      ) : null}
 
-      {enlarged && status === "VALID" ? (
-        <QrFullscreen code={code} title={eventTitle} subtitle={seat ? `${ticketName} · ${seat}` : ticketName} onClose={() => setEnlarged(false)} />
+      {enlarged && isValid ? (
+        <QrFullscreen
+          code={code}
+          title={eventTitle}
+          subtitle={seat ? `${ticketName} · ${seat}` : ticketName}
+          onClose={() => setEnlarged(false)}
+        />
       ) : null}
     </Card>
   );
 }
-// ==========================================
-// END OF FILE: frontend/src/components/TicketCard.tsx
-// ==========================================
+
+/*
+ * END OF FILE: frontend/src/components/TicketCard.tsx
+ */
