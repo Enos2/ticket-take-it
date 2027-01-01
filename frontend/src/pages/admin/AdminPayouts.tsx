@@ -18,7 +18,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Banknote,
   Building2,
-  Clock3,
   Percent,
   ShieldCheck,
   Wallet,

@@ -23,7 +23,6 @@ import {
   Database,
   Mail,
   Server,
-  ShieldCheck,
   XCircle,
   Zap,
 } from "lucide-react";
