@@ -1,11 +1,42 @@
-// ==========================================
-// FILE: frontend/src/pages/seller/EventManage.tsx
-// PURPOSE: One event's management screen: header, review actions and tabs. The tabs render inside it.
-// ==========================================
+/*
+ * PROJECT: Ticket Take It
+ * PATH: frontend/src/pages/seller/EventManage.tsx
+ * STATUS: Seller event-management workspace redesign
+ * PURPOSE: Provide organisers with a dedicated control centre for each event.
+ * DETAILED EXPLANATION:
+ * Preserves event loading, submission, withdrawal, publishing,
+ * unpublishing, cancellation, deletion and duplication workflows.
+ * Preserves all existing event-management routes and API contracts.
+ */
+
 import { useState } from "react";
-import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router-dom";
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useNavigate,
+  useParams,
+} from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, CalendarX2, ExternalLink, Send, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  CalendarX2,
+  ExternalLink,
+  FileText,
+  Image,
+  MessageSquare,
+  Plus,
+  ScanLine,
+  Send,
+  Settings,
+  Ticket,
+  Trash2,
+  Users,
+  Wallet,
+  XCircle,
+} from "lucide-react";
+
 import Alert from "../../components/ui/Alert";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
@@ -14,7 +45,12 @@ import DuplicateEventButton from "../../components/seller/DuplicateEventButton";
 import EmptyState from "../../components/ui/EmptyState";
 import { PageSpinner } from "../../components/ui/Spinner";
 import { buttonClasses } from "../../components/ui/styles";
-import { ApiRequestError, api, errorMessage } from "../../lib/api";
+
+import {
+  ApiRequestError,
+  api,
+  errorMessage,
+} from "../../lib/api";
 import { cx } from "../../lib/cx";
 import { formatDateTime } from "../../lib/format";
 import { displayStatus } from "../../lib/seller";
@@ -29,10 +65,29 @@ interface CancelResult {
   paidOrdersToRefund: number;
 }
 
+const sections = [
+  { label: "Overview", suffix: "", icon: CalendarDays, end: true },
+  { label: "Sales", suffix: "/sales", icon: Wallet },
+  { label: "Tickets", suffix: "/tickets", icon: Ticket },
+  { label: "Seating", suffix: "/seating", icon: Settings },
+  { label: "Guests", suffix: "/guests", icon: Users },
+  { label: "Resale", suffix: "/resale", icon: Ticket },
+  { label: "Refunds", suffix: "/refunds", icon: Wallet },
+  { label: "Messages", suffix: "/messages", icon: MessageSquare },
+  { label: "Promo codes", suffix: "/promos", icon: Plus },
+  { label: "Waitlist", suffix: "/waitlist", icon: Users },
+  { label: "Gallery", suffix: "/gallery", icon: Image },
+  { label: "Details", suffix: "/details", icon: FileText },
+  { label: "Door", suffix: "/door", icon: ScanLine },
+  { label: "Attendees", suffix: "/attendees", icon: Users },
+];
+
 const tabClass = ({ isActive }: { isActive: boolean }) =>
   cx(
-    "-mb-px shrink-0 border-b-2 px-1 pb-3 text-sm font-semibold transition-colors",
-    isActive ? "border-gold text-gold" : "border-transparent text-muted hover:text-fg"
+    "flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2.5 text-xs font-bold transition-colors",
+    isActive
+      ? "bg-[#FF5A1F] text-black"
+      : "border border-white/10 bg-black text-white/55 hover:border-white/25 hover:text-white",
   );
 
 export default function EventManage() {
@@ -59,7 +114,6 @@ export default function EventManage() {
     setActionError(errorMessage(err));
   }
 
-  // Sellers send events for review. An admin then approves them, or sends them back with a reason.
   const submit = useMutation({
     mutationFn: () => api.post<SellerEvent>(`/events/${eventId}/submit`),
     onSuccess: (updated) => {
@@ -68,7 +122,7 @@ export default function EventManage() {
       setNotice(
         updated.status === "PUBLISHED"
           ? "Your event is live. People can now find it and buy tickets."
-          : "Sent for review. You will see the decision on this page."
+          : "Sent for review. You will see the decision on this page.",
       );
     },
     onError: fail,
@@ -79,7 +133,9 @@ export default function EventManage() {
     onSuccess: (updated) => {
       invalidate(updated);
       setActionError(null);
-      setNotice("Taken back out of review. It is a draft again, so you can edit it.");
+      setNotice(
+        "Taken back out of review. It is a draft again, so you can edit it.",
+      );
     },
     onError: fail,
   });
@@ -90,7 +146,9 @@ export default function EventManage() {
       invalidate(updated);
       setConfirm(null);
       setActionError(null);
-      setNotice("The event is back to a draft and hidden from the public. It needs approval again before it goes live.");
+      setNotice(
+        "The event is back to a draft and hidden from the public. It needs approval again before it goes live.",
+      );
     },
     onError: fail,
   });
@@ -106,7 +164,7 @@ export default function EventManage() {
           ? `The event is cancelled and ticket holders were emailed. ${result.paidOrdersToRefund} paid ${
               result.paidOrdersToRefund === 1 ? "order needs" : "orders need"
             } a refund. The Ticket Take It team will process them.`
-          : "The event is cancelled. Nobody had paid yet, so there is nothing to refund."
+          : "The event is cancelled. Nobody had paid yet, so there is nothing to refund.",
       );
     },
     onError: fail,
@@ -124,7 +182,9 @@ export default function EventManage() {
   if (query.isPending) return <PageSpinner />;
 
   if (query.isError || !event) {
-    const status = query.error instanceof ApiRequestError ? query.error.status : 0;
+    const status =
+      query.error instanceof ApiRequestError ? query.error.status : 0;
+
     return status === 403 || status === 404 ? (
       <EmptyState
         icon={<CalendarX2 className="size-6" aria-hidden="true" />}
@@ -143,70 +203,154 @@ export default function EventManage() {
 
   const status = displayStatus(event);
   const activeTickets = event.ticketTypes.filter((t) => t.isActive).length;
-  const isLive = event.status === "PUBLISHED" || event.status === "SOLD_OUT";
-  const canSubmit = event.status === "DRAFT" || event.status === "REJECTED";
-  const canDelete = event.status === "DRAFT" || event.status === "REJECTED";
+  const isLive =
+    event.status === "PUBLISHED" || event.status === "SOLD_OUT";
+  const canSubmit =
+    event.status === "DRAFT" || event.status === "REJECTED";
+  const canDelete =
+    event.status === "DRAFT" || event.status === "REJECTED";
 
   return (
-    <div>
-      <Link to="/seller" className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-fg">
+    <div className="space-y-7">
+      <Link
+        to="/seller"
+        className="inline-flex items-center gap-2 text-xs font-bold text-white/45 transition-colors hover:text-[#FF5A1F]"
+      >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        My events
+        BACK TO EVENT PORTFOLIO
       </Link>
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-2xl font-extrabold text-fg">{event.title}</h2>
-            <Badge tone={status.tone}>{status.label}</Badge>
+      <section className="overflow-hidden rounded-2xl border border-white/10 bg-black">
+        <div className="border-b border-white/10 p-5 sm:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-5">
+            <div className="min-w-0 flex-1">
+              <div className="mb-4 flex flex-wrap items-center gap-2">
+                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#FF5A1F]">
+                  ORGANISER WORKSPACE
+                </span>
+                <Badge tone={status.tone}>{status.label}</Badge>
+              </div>
+
+              <h2 className="max-w-3xl wrap-break-word text-2xl font-black tracking-tight text-white sm:text-3xl">
+                {event.title}
+              </h2>
+
+              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/45">
+                <span className="flex items-center gap-2">
+                  <CalendarDays
+                    className="size-4 text-[#FF5A1F]"
+                    aria-hidden="true"
+                  />
+                  {formatDateTime(event.startsAt)}
+                </span>
+
+                <span>{event.venue}, {event.city}</span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {isLive ? (
+                <Link
+                  to={`/events/${event.slug}`}
+                  className={buttonClasses("secondary", "sm")}
+                >
+                  <ExternalLink className="size-4" aria-hidden="true" />
+                  Public page
+                </Link>
+              ) : null}
+
+              <DuplicateEventButton event={event} />
+            </div>
           </div>
-          <p className="mt-1 text-sm text-muted">
-            {formatDateTime(event.startsAt)} · {event.venue}, {event.city}
-          </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {isLive ? (
-            <Link to={`/events/${event.slug}`} className={buttonClasses("secondary", "sm")}>
-              <ExternalLink className="size-4" aria-hidden="true" />
-              View public page
-            </Link>
-          ) : null}
+        <div className="grid grid-cols-2 divide-x divide-white/10 sm:grid-cols-3">
+          <div className="p-5">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-white/35">
+              Event status
+            </p>
+            <p className="mt-2 text-sm font-bold text-white">
+              {status.label}
+            </p>
+          </div>
 
+          <div className="p-5">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-white/35">
+              Ticket types
+            </p>
+            <p className="mt-2 text-sm font-bold text-white">
+              {event.ticketTypes.length}
+            </p>
+          </div>
+
+          <div className="col-span-2 border-t border-white/10 p-5 sm:col-span-1 sm:border-t-0">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-white/35">
+              Active ticket types
+            </p>
+            <p className="mt-2 text-sm font-bold text-[#FF5A1F]">
+              {activeTickets}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2 border-t border-white/10 bg-white/2 p-4 sm:p-5">
           {canSubmit ? (
-            <Button size="sm" icon={<Send className="size-4" aria-hidden="true" />} loading={submit.isPending} onClick={() => submit.mutate()}>
+            <Button
+              size="sm"
+              icon={<Send className="size-4" aria-hidden="true" />}
+              loading={submit.isPending}
+              onClick={() => submit.mutate()}
+            >
               Submit for review
             </Button>
           ) : null}
 
           {event.status === "PENDING_REVIEW" ? (
-            <Button size="sm" variant="secondary" loading={withdraw.isPending} onClick={() => withdraw.mutate()}>
+            <Button
+              size="sm"
+              variant="secondary"
+              loading={withdraw.isPending}
+              onClick={() => withdraw.mutate()}
+            >
               Withdraw from review
             </Button>
           ) : null}
 
-          <DuplicateEventButton event={event} />
-          {canDelete ? (
-            <Button size="sm" variant="ghost" icon={<Trash2 className="size-4" aria-hidden="true" />} onClick={() => setConfirm("delete")}>
-              Delete
-            </Button>
-          ) : null}
-
           {isLive ? (
-            <Button size="sm" variant="secondary" onClick={() => setConfirm("unpublish")}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setConfirm("unpublish")}
+            >
               Unpublish
             </Button>
           ) : null}
 
+          {canDelete ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<Trash2 className="size-4" aria-hidden="true" />}
+              onClick={() => setConfirm("delete")}
+            >
+              Delete
+            </Button>
+          ) : null}
+
           {isLive || event.status === "TAKEN_DOWN" ? (
-            <Button size="sm" variant="danger" onClick={() => setConfirm("cancel")}>
+            <Button
+              size="sm"
+              variant="danger"
+              icon={<XCircle className="size-4" aria-hidden="true" />}
+              onClick={() => setConfirm("cancel")}
+            >
               Cancel event
             </Button>
           ) : null}
         </div>
-      </div>
+      </section>
 
-      <div className="mt-6 space-y-3 empty:hidden">
+      <div className="space-y-3 empty:hidden">
         {actionError ? <Alert>{actionError}</Alert> : null}
         {notice ? <Alert variant="success">{notice}</Alert> : null}
 
@@ -220,77 +364,83 @@ export default function EventManage() {
 
         {event.status === "PENDING_REVIEW" ? (
           <Alert variant="info">
-            Waiting for review. Nobody can see this event yet. You can't edit it until it is approved, or you withdraw it from review.
+            Waiting for review. Nobody can see this event yet. You can't edit
+            it until it is approved, or you withdraw it from review.
           </Alert>
         ) : null}
 
         {event.status === "REJECTED" ? (
           <Alert>
             <p className="font-semibold">This event was not approved.</p>
-            {event.reviewNote ? <p className="mt-1">Reason: {event.reviewNote}</p> : null}
-            <p className="mt-1">Fix the problem, then submit it for review again.</p>
+            {event.reviewNote ? (
+              <p className="mt-1">Reason: {event.reviewNote}</p>
+            ) : null}
+            <p className="mt-1">
+              Fix the problem, then submit it for review again.
+            </p>
           </Alert>
         ) : null}
 
         {event.status === "TAKEN_DOWN" ? (
           <Alert>
-            <p className="font-semibold">This event was taken down by the Ticket Take It team.</p>
-            {event.reviewNote ? <p className="mt-1">Reason: {event.reviewNote}</p> : null}
+            <p className="font-semibold">
+              This event was taken down by the Ticket Take It team.
+            </p>
+            {event.reviewNote ? (
+              <p className="mt-1">Reason: {event.reviewNote}</p>
+            ) : null}
             <p className="mt-1">
-              Ticket sales are paused and the event is hidden. Tickets already sold still work. Contact us to have it restored.
+              Ticket sales are paused and the event is hidden. Tickets already
+              sold still work. Contact us to have it restored.
             </p>
           </Alert>
         ) : null}
 
-        {event.status === "CANCELLED" && !notice ? <Alert variant="info">This event was cancelled.</Alert> : null}
+        {event.status === "CANCELLED" && !notice ? (
+          <Alert variant="info">This event was cancelled.</Alert>
+        ) : null}
       </div>
 
-      <nav className="mt-8 mb-8 flex gap-6 overflow-x-auto border-b border-line" aria-label="Event sections">
-        <NavLink to={`/seller/events/${event.id}`} end className={tabClass}>
-          Overview
-        </NavLink>
-        <NavLink to={`/seller/events/${event.id}/sales`} className={tabClass}>
-          Sales
-        </NavLink>
-        <NavLink to={`/seller/events/${event.id}/tickets`} className={tabClass}>
-          Tickets
-        </NavLink>
-        <NavLink to={`/seller/events/${event.id}/seating`} className={tabClass}>
-          Seating
-        </NavLink>
-        <NavLink to={`/seller/events/${event.id}/guests`} className={tabClass}>
-          Guests
-        </NavLink>
-        <NavLink to={`/seller/events/${event.id}/resale`} className={tabClass}>
-          Resale
-        </NavLink>
-        <NavLink to={`/seller/events/${event.id}/refunds`} className={tabClass}>
-          Refunds
-        </NavLink>
-        <NavLink to={`/seller/events/${event.id}/messages`} className={tabClass}>
-          Messages
-        </NavLink>
-        <NavLink to={`/seller/events/${event.id}/promos`} className={tabClass}>
-          Promo codes
-        </NavLink>
-        <NavLink to={`/seller/events/${event.id}/waitlist`} className={tabClass}>
-          Waitlist
-        </NavLink>
-        <NavLink to={`/seller/events/${event.id}/gallery`} className={tabClass}>
-          Gallery
-        </NavLink>
-        <NavLink to={`/seller/events/${event.id}/details`} className={tabClass}>
-          Details
-        </NavLink>
-        <NavLink to={`/seller/events/${event.id}/door`} className={tabClass}>
-          Door
-        </NavLink>
-        <NavLink to={`/seller/events/${event.id}/attendees`} className={tabClass}>
-          Attendees
-        </NavLink>
-      </nav>
+      <section>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#FF5A1F]">
+              EVENT CONTROL
+            </p>
+            <h3 className="mt-1 text-lg font-black text-white">
+              Manage this event
+            </h3>
+          </div>
+          <span className="text-[10px] font-semibold text-white/30">
+            {sections.length} WORK AREAS
+          </span>
+        </div>
 
-      <Outlet context={{ event }} />
+        <nav
+          className="flex gap-2 overflow-x-auto border-b border-white/10 pb-3"
+          aria-label="Event sections"
+        >
+          {sections.map((section) => {
+            const Icon = section.icon;
+
+            return (
+              <NavLink
+                key={section.label}
+                to={`/seller/events/${event.id}${section.suffix}`}
+                end={section.end}
+                className={tabClass}
+              >
+                <Icon className="size-3.5" aria-hidden="true" />
+                {section.label}
+              </NavLink>
+            );
+          })}
+        </nav>
+      </section>
+
+      <div className="min-w-0">
+        <Outlet context={{ event }} />
+      </div>
 
       <ConfirmDialog
         open={confirm === "unpublish"}
@@ -300,8 +450,13 @@ export default function EventManage() {
         onConfirm={() => unpublish.mutate()}
         onCancel={() => setConfirm(null)}
       >
-        <p>The event disappears from the public site and nobody can buy tickets.</p>
-        <p>It goes back to a draft, and needs approval again before it is live. This is only possible while no tickets have been sold.</p>
+        <p>
+          The event disappears from the public site and nobody can buy tickets.
+        </p>
+        <p>
+          It goes back to a draft, and needs approval again before it is live.
+          This is only possible while no tickets have been sold.
+        </p>
       </ConfirmDialog>
 
       <ConfirmDialog
@@ -314,8 +469,13 @@ export default function EventManage() {
         onConfirm={() => cancel.mutate()}
         onCancel={() => setConfirm(null)}
       >
-        <p>Ticket sales stop straight away and every issued ticket stops working. This cannot be undone.</p>
-        <p>People who already paid are emailed, and they are owed a refund.</p>
+        <p>
+          Ticket sales stop straight away and every issued ticket stops
+          working. This cannot be undone.
+        </p>
+        <p>
+          People who already paid are emailed, and they are owed a refund.
+        </p>
       </ConfirmDialog>
 
       <ConfirmDialog
@@ -327,11 +487,15 @@ export default function EventManage() {
         onConfirm={() => remove.mutate()}
         onCancel={() => setConfirm(null)}
       >
-        <p>The event and its ticket types are removed for good. This cannot be undone.</p>
+        <p>
+          The event and its ticket types are removed for good. This cannot be
+          undone.
+        </p>
       </ConfirmDialog>
     </div>
   );
 }
-// ==========================================
-// END OF FILE: frontend/src/pages/seller/EventManage.tsx
-// ==========================================
+
+/*
+ * END OF FILE: frontend/src/pages/seller/EventManage.tsx
+ */
