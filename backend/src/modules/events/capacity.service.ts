@@ -28,7 +28,7 @@ export const typeAvailable = (t: StockRow) => Math.max(t.quantity - t.sold - res
 // An early bird type whose window has closed can never sell again, so it does not keep an event "on sale".
 function stillSelling(t: StockRow, now: Date) {
   if (!t.isActive) return false;
-  return !(t.tier === "EARLY_BIRD" && t.endsAt && t.endsAt < now);
+  return !(t.endsAt && t.endsAt < now);
 }
 
 // How many tickets the public can still buy across the whole event.

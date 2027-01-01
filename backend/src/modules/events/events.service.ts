@@ -121,7 +121,7 @@ export async function updateEvent(userId: string, role: Role, eventId: string, i
 
   if (input.endsAt) {
     const tooLate = await prisma.ticketType.count({
-      where: { eventId, tier: "EARLY_BIRD", endsAt: { gt: endsAt } },
+      where: { eventId, endsAt: { gt: endsAt } },
     });
     if (tooLate > 0) {
       throw ApiError.badRequest("An early bird window ends after the new event end time. Edit those ticket types first.");

@@ -11,6 +11,7 @@ import usersRoutes from "../modules/users/users.routes";
 import sellersRoutes from "../modules/sellers/sellers.routes";
 import sellerReviewRoutes from "../modules/sellers/review.routes";
 import eventsRoutes from "../modules/events/events.routes";
+import eventExtrasRoutes from "../modules/events/extras.routes";
 import ordersRoutes from "../modules/orders/orders.routes";
 import ticketPdfRoutes from "../modules/orders/ticketPdf.routes";
 import transfersRoutes from "../modules/transfers/transfers.routes";
@@ -45,6 +46,7 @@ router.use("/users", usersRoutes);
 router.use("/sellers/dashboard", sellerDashboardRoutes); // before /sellers, which has its own routes
 router.use("/sellers", sellersRoutes);
 router.use("/seller-review", sellerReviewRoutes); // application details and messages
+router.use("/events/:eventId/extras", eventExtrasRoutes); // manager, sponsors, guide, documents
 router.use("/events", eventsRoutes);
 router.use("/orders", ordersRoutes);
 router.use("/tickets", ticketPdfRoutes);

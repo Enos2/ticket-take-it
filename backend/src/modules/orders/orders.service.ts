@@ -151,13 +151,11 @@ async function createOrderInternal(userId: string, input: CreateOrderInput) {
       }
 
       // Early Bird window
-      if (ticket.tier === "EARLY_BIRD") {
-        if (ticket.startsAt && now < ticket.startsAt) {
-          throw ApiError.badRequest(`Early bird sales for ${ticket.name} have not started yet.`);
-        }
-        if (ticket.endsAt && now > ticket.endsAt) {
-          throw ApiError.badRequest(`Early bird sales for ${ticket.name} have ended.`);
-        }
+      if (ticket.startsAt && now < ticket.startsAt) {
+        throw ApiError.badRequest(`Sales for ${ticket.name} have not started yet.`);
+      }
+      if (ticket.endsAt && now > ticket.endsAt) {
+        throw ApiError.badRequest(`Sales for ${ticket.name} have ended.`);
       }
 
       // Group size limits

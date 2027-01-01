@@ -42,7 +42,7 @@ async function readinessProblems(event: { id: string; startsAt: Date; endsAt: Da
   if (tickets.length === 0) {
     problems.push("add at least one ticket type");
   } else {
-    const sellable = tickets.filter((t) => !(t.tier === "EARLY_BIRD" && t.endsAt && t.endsAt <= now));
+    const sellable = tickets.filter((t) => !(t.endsAt && t.endsAt <= now));
     if (sellable.length === 0) problems.push("every ticket type's sales window has already ended");
   }
 

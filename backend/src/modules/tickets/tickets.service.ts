@@ -149,13 +149,11 @@ export async function updateTicketType(
     }
 
     // Early bird window
-    if (ticket.tier === "EARLY_BIRD") {
+    if (ticket.tier === "EARLY_BIRD" || input.startsAt !== undefined || input.endsAt !== undefined) {
       const startsAt = input.startsAt ? new Date(input.startsAt) : ticket.startsAt;
       const endsAt = input.endsAt ? new Date(input.endsAt) : ticket.endsAt;
       if (!startsAt || !endsAt || endsAt <= startsAt) throw ApiError.badRequest("endsAt must be after startsAt");
       if (endsAt > event.endsAt) throw ApiError.badRequest("The early bird window must end before the event ends");
-    } else if (input.startsAt !== undefined || input.endsAt !== undefined) {
-      throw ApiError.badRequest("Date windows only apply to early bird tickets");
     }
 
     const updated = await tx.ticketType.update({

@@ -254,6 +254,10 @@ model SellerProfile {
 }
 
 model Event {
+  contact   EventContact?
+  guide     EventGuide?
+  sponsors  EventSponsor[]
+  documents EventDocument[]
   gates Gate[]
   id           String        @id @default(cuid())
   sellerId     String
@@ -352,6 +356,7 @@ model Order {
   refundRequests       RefundRequest[]
   promoCodeId          String? // the promo code used on this order
   promoCode            PromoCode?  @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
+  referral             String?
   discountCents        Int         @default(0) // how much the promo code took off. Already taken out of totalCents and the line subtotals
 
   @@index([userId])
@@ -811,3 +816,46 @@ model EventMessage {
 // ==========================================
 // END OF FILE: backend/prisma/schema.prisma
 // ==========================================
+model EventContact {
+  eventId String @id
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name    String
+  role    String
+  phone   String
+  email   String
+}
+
+model EventGuide {
+  eventId    String @id
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  lineup     String
+  goodToKnow String
+}
+
+model EventSponsor {
+  id        String   @id @default(cuid())
+  eventId   String
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name      String
+  website   String?
+  logoUrl   String?
+  createdAt DateTime @default(now())
+
+  @@index([eventId])
+}
+
+model EventDocument {
+  id        String   @id @default(cuid())
+  eventId   String
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  label     String
+  fileName  String
+  mimeType  String
+  size      Int
+  data      Bytes
+  status    String   @default("PENDING")
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([eventId])
+}

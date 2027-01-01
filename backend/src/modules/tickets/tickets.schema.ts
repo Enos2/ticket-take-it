@@ -82,7 +82,7 @@ export const createTicketTypeSchema = z
       }
     }
 
-    if (d.tier === "EARLY_BIRD") {
+    if (d.tier === "EARLY_BIRD" || d.startsAt || d.endsAt) {
       if (!d.startsAt || !d.endsAt) {
         ctx.addIssue({
           code: "custom",
@@ -102,15 +102,12 @@ export const createTicketTypeSchema = z
     // orders.service.ts enforces group limits only when isGroup is true, and
     // date windows only for EARLY_BIRD. Normalise so the stored row always matches.
     const isGroup = d.tier === "GROUP" || d.isGroup;
-    const isEarlyBird = d.tier === "EARLY_BIRD";
 
     return {
       ...d,
       isGroup,
       minGroupSize: isGroup ? d.minGroupSize : undefined,
       maxGroupSize: isGroup ? d.maxGroupSize : undefined,
-      startsAt: isEarlyBird ? d.startsAt : undefined,
-      endsAt: isEarlyBird ? d.endsAt : undefined,
     };
   });
 
