@@ -1,15 +1,17 @@
+
 /*
-PROJECT: Ticket Take It
-PATH: frontend/src/pages/public/Events.tsx
-STATUS: Cinematic 2.0 — Event discovery page
-PURPOSE: Provide a polished event catalogue with searchable events,
-category navigation, location and date filters, price filtering and sorting.
-DETAILED EXPLANATION:
-Preserves URL-driven filters, debounced search, API query construction,
-Kenyan shilling conversion, filter options, infinite pagination, copied
-search links and existing loading, error and empty states. This is a
-presentation redesign; the event discovery behaviour remains intact.
-*/
+ * PROJECT: Ticket Take It
+ * PATH: frontend/src/pages/public/Events.tsx
+ * STATUS: Pure-contrast event discovery redesign
+ * PURPOSE: Provide a focused, searchable event catalogue.
+ * DETAILED EXPLANATION:
+ * - Preserves URL-driven search, category, location, date and price filters.
+ * - Preserves sorting, debounced search and infinite pagination.
+ * - Preserves the existing event API query and response contracts.
+ * - Preserves filter options, active-filter removal and shareable search links.
+ * - Uses only pure black, white and electric orange in the page presentation.
+ * - Removes gradients, glows, blended backgrounds and muddy charcoal surfaces.
+ */
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -23,7 +25,9 @@ import {
   MapPin,
   RotateCcw,
   ListFilter,
+  ArrowUpRight,
 } from "lucide-react";
+
 import EventGrid from "../../components/EventGrid";
 import Button from "../../components/ui/Button";
 import Chips from "../../components/ui/Chips";
@@ -122,6 +126,10 @@ export default function Events() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced]);
+
+  useEffect(() => {
+    setText(q);
+  }, [q]);
 
   function clearAll() {
     setText("");
@@ -227,64 +235,79 @@ export default function Events() {
   }
 
   return (
-    <main className="min-h-screen bg-ink">
-      {/* Discovery heading */}
-      <section className="relative isolate overflow-hidden border-b border-line">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
-        >
-          <div className="absolute -top-48 right-0 size-136 rounded-full bg-brand/10 blur-[130px]" />
-          <div className="absolute inset-0 bg-[linear-gradient(115deg,rgba(11,13,18,0.98),rgba(11,13,18,0.82))]" />
-        </div>
-
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
-          <div className="max-w-3xl">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/5 px-3 py-1.5">
-              <span className="size-1.5 rounded-full bg-brand" />
-              <span className="text-[10px] font-bold tracking-[0.18em] text-brand uppercase">
-                Explore experiences
+    <main className="min-h-screen bg-black text-white">
+      <section className="border-b border-white/15 bg-black">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+          <div className="max-w-4xl">
+            <div className="mb-6 inline-flex items-center gap-3 border-l-4 border-[#FF5A1F] pl-3">
+              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white">
+                Ticket Take It / Discover
               </span>
             </div>
 
-            <h1 className="text-4xl leading-[1.05] font-black tracking-tight text-fg sm:text-5xl lg:text-6xl">
-              Find your
-              <span className="text-brand"> next moment.</span>
+            <h1 className="max-w-4xl text-5xl font-black leading-[0.98] tracking-[-0.06em] text-white sm:text-6xl lg:text-7xl">
+              Find your next
+              <span className="block text-[#FF5A1F]">reason to go out.</span>
             </h1>
 
-            <p className="mt-5 max-w-2xl text-sm leading-7 text-muted sm:text-base">
+            <p className="mt-6 max-w-2xl text-sm leading-7 text-white/65 sm:text-base">
               Discover concerts, festivals, nightlife, business events and
-              experiences worth getting out for.
+              experiences worth making time for.
             </p>
 
-            <div className="mt-7 flex flex-wrap gap-3 text-xs font-semibold text-muted">
+            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-xs font-bold text-white/65">
               <span className="inline-flex items-center gap-2">
-                <CalendarDays className="size-4 text-brand" />
-                Find dates that work
+                <CalendarDays className="size-4 text-[#FF5A1F]" />
+                Dates that work
               </span>
               <span className="inline-flex items-center gap-2">
-                <MapPin className="size-4 text-brand" />
-                Explore by location
+                <MapPin className="size-4 text-[#FF5A1F]" />
+                Places to discover
               </span>
               <span className="inline-flex items-center gap-2">
-                <Search className="size-4 text-brand" />
-                Search your interests
+                <Search className="size-4 text-[#FF5A1F]" />
+                Experiences to find
               </span>
+            </div>
+          </div>
+
+          <div className="mt-12 grid grid-cols-3 border-y border-white/15 sm:max-w-2xl">
+            <div className="py-4 pr-4">
+              <p className="text-2xl font-black text-white sm:text-3xl">01</p>
+              <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/45">
+                Discover
+              </p>
+            </div>
+            <div className="border-x border-white/15 px-4 py-4">
+              <p className="text-2xl font-black text-white sm:text-3xl">02</p>
+              <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/45">
+                Choose
+              </p>
+            </div>
+            <div className="py-4 pl-4">
+              <p className="text-2xl font-black text-[#FF5A1F] sm:text-3xl">03</p>
+              <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/45">
+                Experience
+              </p>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:py-14">
-        {/* Category navigation */}
-        <div className="mb-9">
-          <div className="mb-4 flex items-center gap-2">
-            <ListFilter className="size-4 text-brand" aria-hidden="true" />
-            <h2 className="text-xs font-bold tracking-[0.16em] text-muted uppercase">
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <ListFilter className="size-4 text-[#FF5A1F]" aria-hidden="true" />
+            <h2 className="text-xs font-black uppercase tracking-[0.16em] text-white">
               Browse by category
             </h2>
           </div>
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-white/40">
+            Choose your scene
+          </span>
+        </div>
 
+        <div className="border-y border-white/15 py-4">
           <Chips
             label="Category"
             options={[
@@ -296,187 +319,186 @@ export default function Events() {
           />
         </div>
 
-        {/* Search and sort */}
-        <div className="mb-5 grid gap-4 rounded-2xl border border-line bg-panel/65 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_14rem_auto] md:items-end">
-          <div className="min-w-0">
-            <SearchInput
-              label="Search events"
-              value={text}
-              onChange={setText}
-              placeholder="Event, artist, venue, city or organiser"
-            />
+        <div className="mt-10 border border-white/15 bg-black">
+          <div className="flex flex-col gap-4 border-b border-white/15 p-4 sm:p-5 md:grid md:grid-cols-[minmax(0,1fr)_14rem_auto] md:items-end">
+            <div className="min-w-0">
+              <SearchInput
+                label="Search events"
+                value={text}
+                onChange={setText}
+                placeholder="Event, artist, venue, city or organiser"
+              />
+            </div>
+
+            <SelectField
+              label="Sort by"
+              value={sort}
+              onChange={(event) =>
+                update({
+                  sort:
+                    event.target.value === "soonest"
+                      ? ""
+                      : event.target.value,
+                })
+              }
+            >
+              {SORTS.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </SelectField>
+
+            <Button
+              variant="secondary"
+              className="border-white/20 bg-black text-white hover:border-[#FF5A1F] hover:text-[#FF5A1F] md:hidden"
+              icon={
+                <SlidersHorizontal
+                  className="size-4"
+                  aria-hidden="true"
+                />
+              }
+              aria-expanded={showFilters}
+              onClick={() => setShowFilters((value) => !value)}
+            >
+              Filters{filterCount > 0 ? ` (${filterCount})` : ""}
+            </Button>
           </div>
 
-          <SelectField
-            label="Sort by"
-            value={sort}
-            onChange={(event) =>
-              update({
-                sort:
-                  event.target.value === "soonest"
-                    ? ""
-                    : event.target.value,
-              })
-            }
+          <div
+            className={cx(
+              "overflow-hidden bg-black",
+              showFilters ? "block" : "hidden",
+              "md:block",
+            )}
           >
-            {SORTS.map((item) => (
-              <option key={item.value} value={item.value}>
-                {item.label}
-              </option>
-            ))}
-          </SelectField>
+            <div className="flex items-center justify-between border-b border-white/15 px-5 py-4">
+              <div>
+                <h2 className="text-sm font-black text-white">
+                  Refine your search
+                </h2>
+                <p className="mt-1 text-xs text-white/45">
+                  Narrow results by location, date and ticket price.
+                </p>
+              </div>
 
-          <Button
-            variant="secondary"
-            className="md:hidden"
-            icon={
               <SlidersHorizontal
-                className="size-4"
+                className="size-4 text-[#FF5A1F]"
                 aria-hidden="true"
               />
-            }
-            aria-expanded={showFilters}
-            onClick={() => setShowFilters((value) => !value)}
-          >
-            Filters{filterCount > 0 ? ` (${filterCount})` : ""}
-          </Button>
-        </div>
-
-        {/* Advanced filters */}
-        <div
-          className={cx(
-            "mb-7 overflow-hidden rounded-2xl border border-line bg-panel transition-all",
-            showFilters ? "block" : "hidden",
-            "md:block",
-          )}
-        >
-          <div className="flex items-center justify-between border-b border-line px-5 py-4">
-            <div>
-              <h2 className="text-sm font-bold text-fg">
-                Refine your search
-              </h2>
-              <p className="mt-1 text-xs text-muted">
-                Narrow results by location, date and ticket price.
-              </p>
             </div>
 
-            <SlidersHorizontal
-              className="size-4 text-brand"
-              aria-hidden="true"
-            />
-          </div>
+            <div className="p-5">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <SelectField
+                  label="City"
+                  value={city}
+                  onChange={(event) =>
+                    update({ city: event.target.value })
+                  }
+                >
+                  <option value="">Any city</option>
+                  {(options.data?.cities ?? []).map((item) => (
+                    <option key={item.name} value={item.name}>
+                      {item.name} ({item.count})
+                    </option>
+                  ))}
+                </SelectField>
 
-          <div className="p-5">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <SelectField
-                label="City"
-                value={city}
-                onChange={(event) =>
-                  update({ city: event.target.value })
-                }
-              >
-                <option value="">Any city</option>
-                {(options.data?.cities ?? []).map((item) => (
-                  <option key={item.name} value={item.name}>
-                    {item.name} ({item.count})
-                  </option>
-                ))}
-              </SelectField>
+                <SelectField
+                  label="Country"
+                  value={country}
+                  onChange={(event) =>
+                    update({ country: event.target.value })
+                  }
+                >
+                  <option value="">Any country</option>
+                  {(options.data?.countries ?? []).map((item) => (
+                    <option key={item.name} value={item.name}>
+                      {item.name} ({item.count})
+                    </option>
+                  ))}
+                </SelectField>
 
-              <SelectField
-                label="Country"
-                value={country}
-                onChange={(event) =>
-                  update({ country: event.target.value })
-                }
-              >
-                <option value="">Any country</option>
-                {(options.data?.countries ?? []).map((item) => (
-                  <option key={item.name} value={item.name}>
-                    {item.name} ({item.count})
-                  </option>
-                ))}
-              </SelectField>
+                <Field
+                  label="From"
+                  type="date"
+                  value={from}
+                  onChange={(event) =>
+                    update({ from: event.target.value })
+                  }
+                />
 
-              <Field
-                label="From"
-                type="date"
-                value={from}
-                onChange={(event) =>
-                  update({ from: event.target.value })
-                }
-              />
+                <Field
+                  label="Until"
+                  type="date"
+                  value={to}
+                  min={from || undefined}
+                  onChange={(event) =>
+                    update({ to: event.target.value })
+                  }
+                  error={
+                    rangeBad
+                      ? "Must be on or after the start date"
+                      : undefined
+                  }
+                />
+              </div>
 
-              <Field
-                label="Until"
-                type="date"
-                value={to}
-                min={from || undefined}
-                onChange={(event) =>
-                  update({ to: event.target.value })
-                }
-                error={
-                  rangeBad
-                    ? "Must be on or after the start date"
-                    : undefined
-                }
-              />
-            </div>
-
-            <div className="mt-5 grid gap-5 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
-              <Field
-                label="Highest ticket price (KES)"
-                inputMode="numeric"
-                placeholder="2000"
-                value={max}
-                onChange={(event) =>
-                  update({
-                    max: event.target.value.replace(/[^\d]/g, ""),
-                  })
-                }
-                hint="Events with at least one ticket at or below this price."
-              />
-
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-fg">
-                <input
-                  type="checkbox"
-                  checked={free}
+              <div className="mt-5 grid gap-5 border-t border-white/15 pt-5 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+                <Field
+                  label="Highest ticket price (KES)"
+                  inputMode="numeric"
+                  placeholder="2000"
+                  value={max}
                   onChange={(event) =>
                     update({
-                      free: event.target.checked ? "1" : "",
+                      max: event.target.value.replace(/[^\d]/g, ""),
                     })
                   }
-                  className="size-4 accent-brand"
+                  hint="Events with at least one ticket at or below this price."
                 />
-                Free events only
-              </label>
 
-              <div className="lg:col-span-2 lg:flex lg:justify-end">
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  className="inline-flex items-center gap-2 text-xs font-semibold text-muted transition-colors hover:text-brand"
-                >
-                  <RotateCcw className="size-3.5" aria-hidden="true" />
-                  Reset all filters
-                </button>
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-white">
+                  <input
+                    type="checkbox"
+                    checked={free}
+                    onChange={(event) =>
+                      update({
+                        free: event.target.checked ? "1" : "",
+                      })
+                    }
+                    className="size-4 accent-[#FF5A1F]"
+                  />
+                  Free events only
+                </label>
+
+                <div className="lg:col-span-2 lg:flex lg:justify-end">
+                  <button
+                    type="button"
+                    onClick={clearAll}
+                    className="inline-flex items-center gap-2 text-xs font-bold text-white/55 transition-colors hover:text-[#FF5A1F]"
+                  >
+                    <RotateCcw className="size-3.5" aria-hidden="true" />
+                    Reset all filters
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Active filters */}
         {active.length > 0 ? (
-          <div className="mb-7 rounded-2xl border border-line bg-panel/40 p-4">
+          <div className="mt-6 border-b border-white/15 pb-5">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <p className="text-xs font-bold tracking-[0.14em] text-muted uppercase">
+              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-white/45">
                 Active filters
               </p>
 
               <button
                 type="button"
                 onClick={clearAll}
-                className="text-xs font-semibold text-brand transition-colors hover:text-white"
+                className="text-xs font-bold text-[#FF5A1F] hover:text-white"
               >
                 Clear all
               </button>
@@ -488,18 +510,18 @@ export default function Events() {
                   key={item.label}
                   type="button"
                   onClick={item.clear}
-                  className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-brand hover:bg-brand/20"
+                  className="inline-flex items-center gap-2 border border-white/20 bg-black px-3 py-2 text-xs font-semibold text-white transition-colors hover:border-[#FF5A1F]"
                   aria-label={`Remove filter ${item.label}`}
                 >
                   {item.label}
-                  <X className="size-3.5 text-brand" aria-hidden="true" />
+                  <X className="size-3.5 text-[#FF5A1F]" aria-hidden="true" />
                 </button>
               ))}
 
               <button
                 type="button"
                 onClick={copySearchLink}
-                className="ml-1 px-2 py-1.5 text-xs font-semibold text-muted underline-offset-4 transition-colors hover:text-fg hover:underline"
+                className="ml-1 px-2 py-2 text-xs font-semibold text-white/50 underline-offset-4 transition-colors hover:text-[#FF5A1F] hover:underline"
               >
                 {copied === window.location.href
                   ? "Link copied"
@@ -509,32 +531,32 @@ export default function Events() {
           </div>
         ) : null}
 
-        {/* Results heading */}
-        <div className="mb-6 flex flex-col justify-between gap-3 border-b border-line pb-5 sm:flex-row sm:items-end">
+        <div className="mb-6 mt-10 flex flex-col justify-between gap-3 border-b border-white/15 pb-5 sm:flex-row sm:items-end">
           <div>
-            <p className="mb-2 text-[10px] font-bold tracking-[0.18em] text-brand uppercase">
+            <p className="mb-2 text-[10px] font-black uppercase tracking-[0.18em] text-[#FF5A1F]">
               Your discovery feed
             </p>
-            <h2 className="text-2xl font-extrabold tracking-tight text-fg">
+            <h2 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
               {q ? `Results for "${q}"` : "Explore events"}
             </h2>
-            <p className="mt-1 text-sm text-muted">
-              {query.isSuccess
-                ? `${total} ${total === 1 ? "event" : "events"} found`
-                : "Find something worth showing up for."}
+            <p className="mt-2 text-sm text-white/50">
+              {rangeBad
+                ? "Check your selected date range."
+                : query.isSuccess
+                  ? `${total} ${total === 1 ? "event" : "events"} found`
+                  : "Find something worth showing up for."}
             </p>
           </div>
 
           {query.isSuccess && events.length > 0 ? (
-            <p className="text-xs font-medium text-muted">
+            <p className="text-xs font-semibold text-white/45">
               Showing {events.length} of {total}
             </p>
           ) : null}
         </div>
 
-        {/* Results */}
         {nothingFound ? (
-          <div className="rounded-2xl border border-dashed border-line bg-panel/40 px-5 py-12">
+          <div className="border border-dashed border-white/20 bg-black px-5 py-12">
             <EmptyState
               icon={<SearchX className="size-6" aria-hidden="true" />}
               title="No events match your search"
@@ -569,6 +591,7 @@ export default function Events() {
               onClick={() => void query.fetchNextPage()}
             >
               Load more events
+              <ArrowUpRight className="ml-2 size-4" aria-hidden="true" />
             </Button>
           </div>
         ) : null}
@@ -577,4 +600,6 @@ export default function Events() {
   );
 }
 
-/* End of file */
+/*
+ * END OF FILE: frontend/src/pages/public/Events.tsx
+ */

@@ -236,6 +236,11 @@ model SellerProfile {
   businessName  String
   businessEmail String
   businessPhone String?
+  country       String?
+  city          String?
+  website       String?
+  registrationNumber String?
+  about         String?
   payoutMethod  String?
   payoutDetails String?
   payoutUpdatedAt DateTime?

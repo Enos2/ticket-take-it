@@ -27,6 +27,11 @@ export async function onboardSeller(userId: string, input: OnboardSellerInput) {
           businessName: input.businessName,
           businessEmail: input.businessEmail,
           businessPhone: input.businessPhone,
+          country: input.country,
+          city: input.city,
+          website: input.website,
+          registrationNumber: input.registrationNumber,
+          about: input.about,
           status: "PENDING", // an admin must approve before they can publish anything
         },
       });

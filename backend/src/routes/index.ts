@@ -12,6 +12,7 @@ import sellersRoutes from "../modules/sellers/sellers.routes";
 import sellerReviewRoutes from "../modules/sellers/review.routes";
 import eventsRoutes from "../modules/events/events.routes";
 import eventExtrasRoutes from "../modules/events/extras.routes";
+import { watchEventChanges } from "../modules/events/changeNotice";
 import ordersRoutes from "../modules/orders/orders.routes";
 import ticketPdfRoutes from "../modules/orders/ticketPdf.routes";
 import transfersRoutes from "../modules/transfers/transfers.routes";
@@ -47,6 +48,7 @@ router.use("/sellers/dashboard", sellerDashboardRoutes); // before /sellers, whi
 router.use("/sellers", sellersRoutes);
 router.use("/seller-review", sellerReviewRoutes); // application details and messages
 router.use("/events/:eventId/extras", eventExtrasRoutes); // manager, sponsors, guide, documents
+router.patch("/events/:eventId", watchEventChanges); // tells ticket holders about a new time or venue
 router.use("/events", eventsRoutes);
 router.use("/orders", ordersRoutes);
 router.use("/tickets", ticketPdfRoutes);

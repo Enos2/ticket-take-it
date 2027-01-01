@@ -15,6 +15,11 @@ export const onboardSellerSchema = z.object({
     .max(20)
     .regex(/^\+?[0-9\s-]+$/, "Phone may only contain digits, spaces, dashes and a leading +")
     .optional(),
+  country: z.string().trim().min(2).max(60).optional(),
+  city: z.string().trim().min(2).max(60).optional(),
+  website: z.string().trim().max(200).url().startsWith("https://").optional(),
+  registrationNumber: z.string().trim().max(50).optional(),
+  about: z.string().trim().max(1000).optional(),
 });
 
 export const sellerOrdersQuerySchema = paginationSchema.extend({

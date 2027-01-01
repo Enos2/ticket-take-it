@@ -2,17 +2,21 @@
 /*
  * PROJECT: Ticket Take It
  * PATH: frontend/src/components/Navbar.tsx
- * STATUS: CINEMATIC REDESIGN - LOGO SIZE CORRECTION
- * PURPOSE: Provide a compact, responsive navigation bar with correctly proportioned brand assets.
+ * STATUS: Pure-contrast public navigation redesign
+ * PURPOSE: Provide clear, responsive navigation for visitors and customers.
  * DETAILED EXPLANATION:
- * - Preserves authentication, role-based navigation and notification functionality.
- * - Preserves mobile navigation and sign-out behaviour.
- * - Controls logo dimensions directly to prevent global image styles from enlarging them.
+ * - Preserves authentication, role-aware navigation and notifications.
+ * - Preserves desktop and mobile navigation.
+ * - Preserves sign-in, registration and sign-out behaviour.
+ * - Preserves existing logo assets and their dimensions.
+ * - Uses pure black, white and electric orange.
+ * - Seller and admin workspaces retain their separate navigation layouts.
  */
 
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { LogOut, Menu, X } from "lucide-react";
+import { LogOut, Menu, X, ArrowUpRight } from "lucide-react";
+
 import { cx } from "../lib/cx";
 import { useAuth } from "../lib/authStore";
 import NotificationBell from "./NotificationBell";
@@ -21,15 +25,15 @@ import { buttonClasses } from "./ui/styles";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   cx(
-    "rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
+    "border-b-2 px-3 py-2.5 text-sm font-bold transition-colors",
     isActive
-      ? "bg-brand/10 text-brand"
-      : "text-muted hover:bg-white/[0.04] hover:text-fg",
+      ? "border-[#FF5A1F] text-[#FF5A1F]"
+      : "border-transparent text-white/65 hover:border-white/30 hover:text-white",
   );
 
 export default function Navbar() {
-  const user = useAuth((s) => s.user);
-  const logout = useAuth((s) => s.logout);
+  const user = useAuth((state) => state.user);
+  const logout = useAuth((state) => state.logout);
   const [open, setOpen] = useState(false);
 
   const close = () => setOpen(false);
@@ -39,14 +43,14 @@ export default function Navbar() {
     user?.role === "ADMIN"
       ? { to: "/admin", label: "Admin" }
       : user?.role === "SELLER"
-        ? { to: "/seller", label: "Seller dashboard" }
+        ? { to: "/seller", label: "Seller workspace" }
         : user?.role === "USER"
           ? { to: "/seller/apply", label: "Sell tickets" }
           : null;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/8 bg-ink/90 shadow-lg shadow-black/10 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 border-b border-white/15 bg-black">
+      <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           to="/"
           onClick={close}
@@ -83,7 +87,7 @@ export default function Navbar() {
         </Link>
 
         <nav
-          className="hidden items-center gap-1 md:flex"
+          className="hidden h-full items-center gap-3 md:flex"
           aria-label="Main navigation"
         >
           <NavLink to="/events" className={linkClass}>
@@ -103,44 +107,53 @@ export default function Navbar() {
           ) : null}
         </nav>
 
-        {user ? (
-          <div className="ml-auto md:order-last md:ml-0">
-            <NotificationBell key={user.id} userId={user.id} />
-          </div>
-        ) : null}
-
-        <div className="hidden items-center gap-4 md:flex">
+        <div className="ml-auto flex items-center gap-3 md:ml-0">
           {user ? (
-            <>
-              <span className="text-sm text-muted">
-                Welcome back,{" "}
-                <span className="font-semibold text-fg">{firstName}</span>
-              </span>
+            <NotificationBell key={user.id} userId={user.id} />
+          ) : null}
 
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={<LogOut className="size-4" aria-hidden="true" />}
-                onClick={() => void logout()}
-              >
-                Sign out
-              </Button>
-            </>
-          ) : (
-            <>
-              <Link to="/login" className={buttonClasses("ghost", "sm")}>
-                Sign in
-              </Link>
-              <Link to="/register" className={buttonClasses("primary", "sm")}>
-                Create account
-              </Link>
-            </>
-          )}
+          <div className="hidden items-center gap-4 md:flex">
+            {user ? (
+              <>
+                <span className="text-sm text-white/50">
+                  Welcome back,{" "}
+                  <span className="font-bold text-white">{firstName}</span>
+                </span>
+
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<LogOut className="size-4" aria-hidden="true" />}
+                  onClick={() => void logout()}
+                  className="text-white hover:text-[#FF5A1F]"
+                >
+                  Sign out
+                </Button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="text-sm font-bold text-white/70 transition-colors hover:text-white"
+                >
+                  Sign in
+                </Link>
+
+                <Link
+                  to="/register"
+                  className={`${buttonClasses("primary", "sm")} gap-2`}
+                >
+                  Create account
+                  <ArrowUpRight className="size-4" aria-hidden="true" />
+                </Link>
+              </>
+            )}
+          </div>
         </div>
 
         <button
           type="button"
-          className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-line text-muted transition-colors hover:border-brand/50 hover:text-fg md:hidden"
+          className="flex size-10 shrink-0 items-center justify-center border border-white/20 text-white transition-colors hover:border-[#FF5A1F] hover:text-[#FF5A1F] md:hidden"
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
           aria-label={open ? "Close menu" : "Open menu"}
@@ -154,9 +167,9 @@ export default function Navbar() {
       </div>
 
       {open ? (
-        <div className="border-t border-line bg-panel/95 px-4 pb-5 backdrop-blur-xl md:hidden">
+        <div className="border-t border-white/15 bg-black px-4 pb-5 sm:px-6 md:hidden">
           <nav
-            className="flex flex-col gap-1 py-3"
+            className="flex flex-col gap-1 py-4"
             aria-label="Mobile navigation"
           >
             <NavLink to="/events" className={linkClass} onClick={close}>
@@ -194,7 +207,7 @@ export default function Navbar() {
             ) : null}
           </nav>
 
-          <div className="flex flex-col gap-2 border-t border-line pt-4">
+          <div className="flex flex-col gap-3 border-t border-white/15 pt-4">
             {user ? (
               <Button
                 variant="secondary"
@@ -203,6 +216,7 @@ export default function Navbar() {
                   close();
                   void logout();
                 }}
+                className="border-white/20 bg-black text-white hover:border-[#FF5A1F]"
               >
                 Sign out ({firstName})
               </Button>
@@ -219,9 +233,10 @@ export default function Navbar() {
                 <Link
                   to="/register"
                   onClick={close}
-                  className={buttonClasses("primary")}
+                  className={`${buttonClasses("primary")} gap-2`}
                 >
                   Create account
+                  <ArrowUpRight className="size-4" aria-hidden="true" />
                 </Link>
               </>
             )}

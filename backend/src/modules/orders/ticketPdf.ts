@@ -17,6 +17,8 @@ export interface TicketPdfData {
   seat: string | null; // for example "Floor, Row A, Seat 3"
   holderName: string;
   orderReference: string;
+  banner?: Buffer | null;
+  sponsors?: string[];
 }
 
 const PAGE = { width: 595.28, height: 841.89 };
@@ -63,8 +65,15 @@ function drawTicket(doc: PDFKit.PDFDocument, ticket: TicketPdfData, qr: Buffer) 
   doc.font("Helvetica-Bold").fontSize(15).fillColor(COLOR.gold).text("TICKET TAKE IT", MARGIN, 38, { characterSpacing: 2 });
   doc.font("Helvetica").fontSize(10).fillColor("#bdbdc4").text("E-TICKET", MARGIN, 40, { width: CONTENT_WIDTH, align: "right", characterSpacing: 2 });
 
+  // ---- event picture ----
+  if (ticket.banner) {
+    doc.save().rect(0, 92, PAGE.width, 110).clip();
+    doc.image(ticket.banner, 0, 92, { cover: [PAGE.width, 110], align: "center", valign: "center" });
+    doc.restore();
+  }
+
   // ---- event ----
-  let y = 126;
+  let y = ticket.banner ? 222 : 126;
   doc.font("Helvetica-Bold").fontSize(26).fillColor(COLOR.text);
   const title = safe(ticket.eventTitle);
   doc.text(title, MARGIN, y, { width: CONTENT_WIDTH, height: 70, ellipsis: true });
@@ -100,13 +109,22 @@ function drawTicket(doc: PDFKit.PDFDocument, ticket: TicketPdfData, qr: Buffer) 
   doc.save().dash(5, { space: 4 }).lineWidth(1).strokeColor(COLOR.line).moveTo(MARGIN, cutY).lineTo(PAGE.width - MARGIN, cutY).stroke().undash().restore();
 
   // ---- QR code ----
-  const qrSize = 220;
+  const qrSize = ticket.banner ? 170 : 220;
   const qrX = (PAGE.width - qrSize) / 2;
   const qrY = cutY + 28;
   doc.roundedRect(qrX - 14, qrY - 14, qrSize + 28, qrSize + 28, 10).lineWidth(1).strokeColor(COLOR.line).stroke();
   doc.image(qr, qrX, qrY, { width: qrSize, height: qrSize });
 
   doc.font("Helvetica-Bold").fontSize(11).fillColor(COLOR.text).text("Scan this code at the entrance", MARGIN, qrY + qrSize + 26, { width: CONTENT_WIDTH, align: "center" });
+
+  if (ticket.sponsors?.length) {
+    doc.font("Helvetica-Bold").fontSize(8.5).fillColor(COLOR.goldDark).text(safe(`Sponsored by ${ticket.sponsors.join(", ")}`), MARGIN, PAGE.height - 82, {
+      width: CONTENT_WIDTH,
+      align: "center",
+      height: 12,
+      ellipsis: true,
+    });
+  }
 
   // ---- rules ----
   doc
