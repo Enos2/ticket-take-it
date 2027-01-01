@@ -3,12 +3,11 @@
  * PROJECT: Ticket Take It
  * PATH: frontend/src/components/HomeSearch.tsx
  * STATUS: RESTORED — PURE CONTRAST HOMEPAGE SEARCH
- * PURPOSE: Provide the homepage event search and quick discovery links.
+ * PURPOSE: Provide homepage event search and quick discovery links.
  * DETAILED EXPLANATION:
- * - Restores HomeSearch as an independent search component.
- * - Does not require an event prop.
+ * - Exports HomeSearch without requiring an event prop.
  * - Preserves event search navigation.
- * - Preserves weekend, free event and category shortcuts.
+ * - Provides weekend, free event and category shortcuts.
  * - Uses the approved black, white and electric orange identity.
  */
 
