@@ -121,6 +121,7 @@ describe("email verification", () => {
   it("verifies the account with a valid link, once", async () => {
     const reg = await register();
     const userId = reg.body.data.user.id as string;
+    await new Promise((resolve) => setTimeout(resolve, 500)); // let the background email finish
     const token = await makeEmailToken(userId, "VERIFY_EMAIL");
 
     expect((await api().post("/api/v1/auth/verify-email").send({ token })).status).toBe(200);

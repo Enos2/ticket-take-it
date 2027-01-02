@@ -16,6 +16,7 @@ import { expireTransfers } from "./modules/transfers/transfers.service";
 import { processEmailOutbox } from "./modules/system/outbox.service";
 import { sendEventReminders } from "./modules/engagement/reminders.service";
 import { notifyWaitlists } from "./modules/waitlist/waitlist.service";
+import { sendDailySummaries, sendReviewInvites } from "./modules/engagement/followups.jobs";
 import { jobFinished, jobStarted, registerJob } from "./modules/system/jobs";
 
 initMonitoring();
@@ -65,6 +66,8 @@ const timers = [
   startJob("expireTransfers", 10 * 60_000, expireTransfers),
   startJob("sendEventReminders", 5 * 60_000, sendEventReminders),
   startJob("notifyWaitlists", 60_000, notifyWaitlists),
+  startJob("sendReviewInvites", 60 * 60_000, () => sendReviewInvites()),
+  startJob("sendDailySummaries", 60 * 60_000, () => sendDailySummaries()),
   startJob("cleanupExpiredTokens", 60 * 60_000, cleanupExpiredRefreshTokens),
 ];
 

@@ -13,6 +13,7 @@ import sellerReviewRoutes from "../modules/sellers/review.routes";
 import eventsRoutes from "../modules/events/events.routes";
 import eventExtrasRoutes from "../modules/events/extras.routes";
 import { watchEventChanges } from "../modules/events/changeNotice";
+import { watchTicketChanges } from "../modules/tickets/priceWatch";
 import ordersRoutes from "../modules/orders/orders.routes";
 import ticketPdfRoutes from "../modules/orders/ticketPdf.routes";
 import transfersRoutes from "../modules/transfers/transfers.routes";
@@ -49,6 +50,7 @@ router.use("/sellers", sellersRoutes);
 router.use("/seller-review", sellerReviewRoutes); // application details and messages
 router.use("/events/:eventId/extras", eventExtrasRoutes); // manager, sponsors, guide, documents
 router.patch("/events/:eventId", watchEventChanges); // tells ticket holders about a new time or venue
+router.patch("/events/:eventId/tickets/:ticketId", watchTicketChanges); // records price and quantity changes
 router.use("/events", eventsRoutes);
 router.use("/orders", ordersRoutes);
 router.use("/tickets", ticketPdfRoutes);
